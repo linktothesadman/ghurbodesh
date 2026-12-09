@@ -4,7 +4,7 @@ import Icon from "./Icon";
 // Left navigation (240px), as in the Figma "Sidebar" frame
 export default function Sidebar({ subtitle, sections, footer }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r border-line bg-surface">
+    <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r border-line bg-panel">
       <div className="px-6 pt-7">
         <div className="text-[26px] font-bold leading-[35px] tracking-tight text-brand">GhurboDesh</div>
         <div className="mt-1 text-[10px] font-semibold tracking-[0.12em] text-muted">{subtitle}</div>
