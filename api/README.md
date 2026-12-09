@@ -1,7 +1,7 @@
 # GhurboDesh API (CSE471 Assignment 03)
 
 Express.js + MongoDB backend for two GhurboDesh features:
-- **Feature 01: Front-Desk Check-In** (`/api/frontdesk`)
+- **Feature 01: Front-Desk Check-In** (`/api/checkin` by 6-digit confirmation code, plus `/api/frontdesk` tools)
 - **Feature 02: Side-by-Side Hotel Comparison** (`/api/hotels`)
 
 ## Run it
@@ -19,20 +19,29 @@ Import `GhurboDesh.postman_collection.json`, then edit the collection variable `
 Run the requests **in order** (1.1 → 1.6, then 2.1 → 2.6). Check-in, check-out and delete change data,
 so if you need to retake a screenshot, run `npm run seed` again to reset everything.
 
-Seeded booking refs: `GD-7Q2K9A` (Deluxe, today), `GD-M4XP2R` (Suite, today), `GD-K3NV7D` (Kolatoli, today),
-`GD-H8TC5W` (5 days ahead, check-in is refused as "too early").
+Seeded bookings (ref / 6-digit confirmation code):
+
+| Ref | Code | Notes |
+|---|---|---|
+| `GD-7Q2K9A` | `482917` | Inani Shore, Deluxe, arrives today |
+| `GD-M4XP2R` | `731045` | Inani Shore, Suite, arrives today |
+| `GD-K3NV7D` | `264810` | Kolatoli Bay, Standard, arrives today |
+| `GD-H8TC5W` | `905362` | 5 days ahead, check-in is refused as "too early" |
 
 ## Endpoints
 | # | Method | Endpoint |
 |---|---|---|
 | 1.1 | GET | /api/frontdesk/hotels/:hotelId/arrivals?date=YYYY-MM-DD |
-| 1.2 | GET | /api/frontdesk/bookings/search?ref= or ?phone= |
+| 1.2 | GET | /api/frontdesk/bookings/search?ref= or ?code= or ?phone= |
 | 1.3 | GET | /api/frontdesk/hotels/:hotelId/rooms?type=&status= |
 | 1.4 | POST | /api/frontdesk/bookings |
 | 1.5 | PUT | /api/frontdesk/bookings/:ref/check-in |
 | 1.6 | PUT | /api/frontdesk/bookings/:ref/check-out |
+| 1.7 | GET | /api/checkin/:code (look up a booking by its 6-digit code) |
+| 1.8 | POST | /api/checkin `{ code, roomNumber?, idType?, idNumber? }` (confirmed → checked_in) |
+| 1.9 | POST | /api/checkin/checkout `{ code }` |
 | 2.1 | GET | /api/hotels?district=&minStars=&maxPrice=&amenity=&sort= |
-| 2.2 | GET | /api/hotels/compare?hotels=slug1,slug2[,slug3,slug4] |
+| 2.2 | GET | /api/hotels/compare?ids=id1,id2[,id3] (IDs or slugs, 2 to 3 hotels; `?hotels=` also works) |
 | 2.3 | GET | /api/hotels/:idOrSlug |
 | 2.4 | POST | /api/hotels |
 | 2.5 | PUT | /api/hotels/:idOrSlug |

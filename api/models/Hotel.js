@@ -24,6 +24,18 @@ const hotelSchema = new mongoose.Schema(
       validate: { validator: (v) => v.length > 0, message: "At least one room type is required" },
     },
     distanceFromCenterKm: { type: Number, default: 0 },
+    location: {
+      lat: { type: Number, min: -90, max: 90 },
+      lng: { type: Number, min: -180, max: 180 },
+    },
+    landmarks: [
+      {
+        _id: false,
+        name: { type: String, required: true },
+        distanceKm: { type: Number, required: true, min: 0 },
+      },
+    ],
+    images: [{ type: String }],
     checkInTime: { type: String, default: "14:00" },
     checkOutTime: { type: String, default: "12:00" },
     approvalStatus: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },

@@ -13,6 +13,8 @@ const hotels = [
     address: "Marine Drive, Inani, Ukhia", starRating: 5, guestRating: 8.9, reviewCount: 1240,
     amenities: ["Free Wi-Fi", "Pool", "Sea View", "Breakfast Included", "Airport Shuttle", "Spa", "Parking"],
     roomTypes: [{ type: "Deluxe", pricePerNight: 9500, capacity: 2 }, { type: "Suite", pricePerNight: 16000, capacity: 4 }],
+    location: { lat: 21.2240, lng: 92.0435 },
+    landmarks: [{ name: "Inani Beach", distanceKm: 0.3 }, { name: "Himchari National Park", distanceKm: 14 }, { name: "Cox's Bazar Airport", distanceKm: 26 }],
     distanceFromCenterKm: 24, approvalStatus: "approved",
   },
   {
@@ -20,6 +22,8 @@ const hotels = [
     address: "Kolatoli Road, Cox's Bazar Sadar", starRating: 4, guestRating: 8.2, reviewCount: 860,
     amenities: ["Free Wi-Fi", "Sea View", "Breakfast Included", "Parking", "Restaurant"],
     roomTypes: [{ type: "Standard", pricePerNight: 4500, capacity: 2 }, { type: "Deluxe", pricePerNight: 6500, capacity: 3 }],
+    location: { lat: 21.4190, lng: 91.9790 },
+    landmarks: [{ name: "Kolatoli Beach", distanceKm: 0.2 }, { name: "Himchari National Park", distanceKm: 8 }, { name: "Cox's Bazar Airport", distanceKm: 4.5 }],
     distanceFromCenterKm: 2.5, approvalStatus: "approved",
   },
   {
@@ -27,6 +31,8 @@ const hotels = [
     address: "Laboni Beach Point, Cox's Bazar Sadar", starRating: 3, guestRating: 7.6, reviewCount: 410,
     amenities: ["Free Wi-Fi", "Parking", "Restaurant"],
     roomTypes: [{ type: "Standard", pricePerNight: 2800, capacity: 2 }, { type: "Family", pricePerNight: 4200, capacity: 4 }],
+    location: { lat: 21.4320, lng: 91.9700 },
+    landmarks: [{ name: "Laboni Beach", distanceKm: 0.1 }, { name: "Burmese Market", distanceKm: 1.2 }, { name: "Cox's Bazar Airport", distanceKm: 2.8 }],
     distanceFromCenterKm: 0.8, approvalStatus: "approved",
   },
   {
@@ -34,6 +40,8 @@ const hotels = [
     address: "Radhanagar, Srimangal", starRating: 4, guestRating: 9.1, reviewCount: 530,
     amenities: ["Free Wi-Fi", "Pool", "Breakfast Included", "Garden", "Parking", "Bicycle Rental"],
     roomTypes: [{ type: "Cottage", pricePerNight: 7000, capacity: 3 }],
+    location: { lat: 24.3065, lng: 91.7296 },
+    landmarks: [{ name: "Lawachara National Park", distanceKm: 6 }, { name: "Srimangal Railway Station", distanceKm: 3.5 }],
     distanceFromCenterKm: 4, approvalStatus: "approved",
   },
   {
@@ -41,6 +49,8 @@ const hotels = [
     address: "Thanchi Road, Bandarban", starRating: 3, guestRating: 0, reviewCount: 0,
     amenities: ["Mountain View", "Restaurant"],
     roomTypes: [{ type: "Standard", pricePerNight: 3500, capacity: 2 }],
+    location: { lat: 21.9070, lng: 92.3470 },
+    landmarks: [{ name: "Nilgiri Hills", distanceKm: 1 }, { name: "Bandarban Town", distanceKm: 46 }],
     distanceFromCenterKm: 46, approvalStatus: "pending",
   },
 ];
@@ -70,13 +80,13 @@ const roomsFor = {
   const day = 24 * 60 * 60 * 1000;
   const inani = bySlug["inani-shore-resort"];
   await Booking.insertMany([
-    { bookingRef: "GD-7Q2K9A", hotel: inani._id, guestName: "Nusrat Jahan", phone: "01712345678", roomType: "Deluxe", guests: 2,
+    { bookingRef: "GD-7Q2K9A", confirmationCode: "482917", hotel: inani._id, guestName: "Nusrat Jahan", phone: "01712345678", roomType: "Deluxe", guests: 2,
       checkInDate: today, checkOutDate: new Date(today.getTime() + 2 * day), totalAmount: 19000 },
-    { bookingRef: "GD-M4XP2R", hotel: inani._id, guestName: "Tanvir Ahmed", phone: "01898765432", roomType: "Suite", guests: 3,
+    { bookingRef: "GD-M4XP2R", confirmationCode: "731045", hotel: inani._id, guestName: "Tanvir Ahmed", phone: "01898765432", roomType: "Suite", guests: 3,
       checkInDate: today, checkOutDate: new Date(today.getTime() + 3 * day), totalAmount: 48000 },
-    { bookingRef: "GD-H8TC5W", hotel: inani._id, guestName: "Farhana Rahman", phone: "01555123456", roomType: "Deluxe", guests: 1,
+    { bookingRef: "GD-H8TC5W", confirmationCode: "905362", hotel: inani._id, guestName: "Farhana Rahman", phone: "01555123456", roomType: "Deluxe", guests: 1,
       checkInDate: new Date(today.getTime() + 5 * day), checkOutDate: new Date(today.getTime() + 7 * day), totalAmount: 19000 },
-    { bookingRef: "GD-K3NV7D", hotel: bySlug["kolatoli-bay-hotel"]._id, guestName: "Rafiq Islam", phone: "01911222333", roomType: "Standard", guests: 2,
+    { bookingRef: "GD-K3NV7D", confirmationCode: "264810", hotel: bySlug["kolatoli-bay-hotel"]._id, guestName: "Rafiq Islam", phone: "01911222333", roomType: "Standard", guests: 2,
       checkInDate: today, checkOutDate: new Date(today.getTime() + 1 * day), totalAmount: 4500 },
   ]);
 

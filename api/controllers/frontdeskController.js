@@ -1,8 +1,7 @@
 const Booking = require("../models/Booking");
 const Room = require("../models/Room");
 const { findHotel, asyncHandler, dayRange, httpError } = require("./helpers");
-
-const ID_TYPES = ["NID", "Passport", "Birth Certificate", "Driving License"];
+const { ID_TYPES, checkInBooking, checkOutBooking } = require("./checkinService");
 
 function makeBookingRef() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -32,13 +31,13 @@ exports.getArrivals = asyncHandler(async (req, res) => {
   res.json({ success: true, hotel: hotel.name, date: start.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }), summary, arrivals: bookings });
 });
 
-// API 1.2  GET /api/frontdesk/bookings/search?ref=GD-XXXXXX  or  ?phone=01XXXXXXXXX
-// Front desk looks up a reservation by booking reference or the guest's phone number
+// API 1.2  GET /api/frontdesk/bookings/search?ref=GD-XXXXXX  or  ?code=123456  or  ?phone=01XXXXXXXXX
+// Front desk looks up a reservation by booking reference, confirmation code or the guest's phone number
 exports.searchBooking = asyncHandler(async (req, res) => {
-  const { ref, phone } = req.query;
-  if (!ref && !phone) throw httpError(400, "Provide a booking ref or phone number");
+  const { ref, code, phone } = req.query;
+  if (!ref && !code && !phone) throw httpError(400, "Provide a booking ref, confirmation code or phone number");
 
-  const filter = ref ? { bookingRef: ref.toUpperCase() } : { phone };
+  const filter = ref ? { bookingRef: ref.toUpperCase() } : code ? { confirmationCode: String(code).trim() } : { phone };
   const bookings = await Booking.find(filter)
     .populate("hotel", "name slug district checkInTime")
     .populate("room", "roomNumber type floor")
@@ -77,6 +76,7 @@ exports.createWalkIn = asyncHandler(async (req, res) => {
   const { start } = dayRange();
   const booking = await Booking.create({
     bookingRef: makeBookingRef(),
+    confirmationCode: await Booking.generateConfirmationCode(),
     hotel: hotel._id,
     guestName,
     phone,
@@ -100,27 +100,9 @@ exports.checkIn = asyncHandler(async (req, res) => {
 
   const booking = await Booking.findOne({ bookingRef: req.params.ref.toUpperCase() });
   if (!booking) throw httpError(404, "Booking not found");
-  if (booking.status !== "confirmed") throw httpError(409, `Cannot check in: booking is ${booking.status}`);
+  await checkInBooking(booking, { idType, idNumber, roomNumber });
 
-  const { end: endOfToday } = dayRange();
-  if (booking.checkInDate >= endOfToday) throw httpError(409, "Too early: check-in date is in the future");
-
-  // Atomically claim the room only if it is still available and matches the booked type
-  const room = await Room.findOneAndUpdate(
-    { hotel: booking.hotel, roomNumber, type: booking.roomType, status: "available" },
-    { status: "occupied" },
-    { new: true }
-  );
-  if (!room) throw httpError(409, `Room ${roomNumber} is not an available ${booking.roomType} room`);
-
-  booking.idDocument = { idType, idNumber, verified: true };
-  booking.room = room._id;
-  booking.status = "checked_in";
-  booking.checkedInAt = new Date();
-  await booking.save();
-  await booking.populate("room", "roomNumber type floor");
-
-  res.json({ success: true, message: `${booking.guestName} checked in to room ${room.roomNumber}`, booking });
+  res.json({ success: true, message: `${booking.guestName} checked in to room ${booking.room.roomNumber}`, booking });
 });
 
 // API 1.6  PUT /api/frontdesk/bookings/:ref/check-out
@@ -128,13 +110,6 @@ exports.checkIn = asyncHandler(async (req, res) => {
 exports.checkOut = asyncHandler(async (req, res) => {
   const booking = await Booking.findOne({ bookingRef: req.params.ref.toUpperCase() });
   if (!booking) throw httpError(404, "Booking not found");
-  if (booking.status !== "checked_in") throw httpError(409, `Cannot check out: booking is ${booking.status}`);
-
-  await Room.findByIdAndUpdate(booking.room, { status: "cleaning" });
-  booking.status = "checked_out";
-  booking.checkedOutAt = new Date();
-  await booking.save();
-  await booking.populate("room", "roomNumber type status");
-
+  await checkOutBooking(booking);
   res.json({ success: true, message: `${booking.guestName} checked out; room sent for cleaning`, booking });
 });

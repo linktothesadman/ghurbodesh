@@ -10,6 +10,7 @@ app.use(express.json());
 
 // Feature 01: Front-Desk Check-In
 app.use("/api/frontdesk", require("./routes/frontdeskRoutes"));
+app.use("/api/checkin", require("./routes/checkinRoutes")); // check-in by 6-digit confirmation code
 // Feature 02: Side-by-Side Hotel Comparison
 app.use("/api/hotels", require("./routes/hotelRoutes"));
 

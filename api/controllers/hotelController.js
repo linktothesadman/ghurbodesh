@@ -16,7 +16,7 @@ exports.listHotels = asyncHandler(async (req, res) => {
   if (maxPrice) filter["roomTypes.pricePerNight"] = { $lte: Number(maxPrice) };
   if (amenity) filter.amenities = { $all: amenity.split(",").map((a) => a.trim()) };
 
-  let hotels = await Hotel.find(filter).select("name slug district starRating guestRating reviewCount roomTypes amenities distanceFromCenterKm approvalStatus");
+  let hotels = await Hotel.find(filter).select("name slug district starRating guestRating reviewCount roomTypes amenities distanceFromCenterKm location landmarks images approvalStatus");
 
   const sorters = {
     price: (a, b) => startingPrice(a) - startingPrice(b),
@@ -31,14 +31,20 @@ exports.listHotels = asyncHandler(async (req, res) => {
   res.json({ success: true, count: hotels.length, hotels });
 });
 
-// API 2.2  GET /api/hotels/compare?hotels=slug1,slug2[,slug3,slug4]
-// Side-by-side comparison of 2-4 hotels, with highlighted winners and an amenity matrix
-exports.compareHotels = asyncHandler(async (req, res) => {
-  const keys = (req.query.hotels || "").split(",").map((s) => s.trim()).filter(Boolean);
-  const unique = [...new Set(keys)];
-  if (unique.length < 2 || unique.length > 4) throw httpError(400, "Provide 2 to 4 different hotels, e.g. ?hotels=a,b,c");
+const MAX_COMPARE = 3;
 
-  const hotels = await Promise.all(unique.map(findHotel));
+// API 2.2  GET /api/hotels/compare?ids=id1,id2[,id3]   (?hotels=slug1,slug2 also works)
+// Side-by-side comparison of 2-3 hotels, with highlighted winners, an amenity matrix and landmark distances
+exports.compareHotels = asyncHandler(async (req, res) => {
+  const keys = (req.query.ids || req.query.hotels || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const unique = [...new Set(keys)];
+  if (unique.length < 2 || unique.length > MAX_COMPARE) {
+    throw httpError(400, `Provide 2 to ${MAX_COMPARE} different hotels, e.g. ?ids=a,b,c`);
+  }
+  const found = await Promise.all(unique.map(findHotel));
+  // an id and a slug can point to the same hotel, so de-duplicate on the real _id
+  const hotels = found.filter((h, i) => found.findIndex((x) => x._id.equals(h._id)) === i);
+  if (hotels.length < 2) throw httpError(400, "Provide at least 2 different hotels");
 
   const rows = hotels.map((h) => ({
     _id: h._id,
@@ -54,6 +60,9 @@ exports.compareHotels = asyncHandler(async (req, res) => {
     checkInTime: h.checkInTime,
     checkOutTime: h.checkOutTime,
     amenityCount: h.amenities.length,
+    location: h.location,
+    landmarks: h.landmarks,
+    image: h.images?.[0],
   }));
 
   const best = (fn, pick) => rows.reduce((a, b) => (pick(fn(b), fn(a)) ? b : a)).slug;
@@ -73,7 +82,16 @@ exports.compareHotels = asyncHandler(async (req, res) => {
   }
   const commonAmenities = allAmenities.filter((a) => hotels.every((h) => h.amenities.includes(a)));
 
-  res.json({ success: true, compared: rows.length, hotels: rows, highlights, commonAmenities, amenityMatrix });
+  // landmark -> { hotelSlug: distanceKm or null }
+  const allLandmarks = [...new Set(hotels.flatMap((h) => h.landmarks.map((l) => l.name)))].sort();
+  const landmarkMatrix = {};
+  for (const name of allLandmarks) {
+    landmarkMatrix[name] = Object.fromEntries(
+      hotels.map((h) => [h.slug, h.landmarks.find((l) => l.name === name)?.distanceKm ?? null])
+    );
+  }
+
+  res.json({ success: true, compared: rows.length, hotels: rows, highlights, commonAmenities, amenityMatrix, landmarkMatrix });
 });
 
 // API 2.3  GET /api/hotels/:idOrSlug
