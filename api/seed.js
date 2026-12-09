@@ -5,6 +5,7 @@ const connectDB = require("./config/db");
 const Hotel = require("./models/Hotel");
 const Room = require("./models/Room");
 const Booking = require("./models/Booking");
+const AuditLog = require("./models/AuditLog");
 const { dayRange } = require("./controllers/helpers");
 
 const hotels = [
@@ -15,6 +16,8 @@ const hotels = [
     roomTypes: [{ type: "Deluxe", pricePerNight: 9500, capacity: 2 }, { type: "Suite", pricePerNight: 16000, capacity: 4 }],
     location: { lat: 21.2240, lng: 92.0435 },
     landmarks: [{ name: "Inani Beach", distanceKm: 0.3 }, { name: "Himchari National Park", distanceKm: 14 }, { name: "Cox's Bazar Airport", distanceKm: 26 }],
+    applicationId: "GD-0101", owner: { name: "Mahmud Hasan", phone: "01711000101", email: "mahmud.hasan@example.com" },
+    tradeLicense: { number: "TRAD/0101/2026", validUntil: new Date("2027-06-30") },
     distanceFromCenterKm: 24, approvalStatus: "approved",
   },
   {
@@ -24,6 +27,8 @@ const hotels = [
     roomTypes: [{ type: "Standard", pricePerNight: 4500, capacity: 2 }, { type: "Deluxe", pricePerNight: 6500, capacity: 3 }],
     location: { lat: 21.4190, lng: 91.9790 },
     landmarks: [{ name: "Kolatoli Beach", distanceKm: 0.2 }, { name: "Himchari National Park", distanceKm: 8 }, { name: "Cox's Bazar Airport", distanceKm: 4.5 }],
+    applicationId: "GD-0102", owner: { name: "Shirin Akter", phone: "01711000102", email: "shirin.akter@example.com" },
+    tradeLicense: { number: "TRAD/0102/2026", validUntil: new Date("2027-03-31") },
     distanceFromCenterKm: 2.5, approvalStatus: "approved",
   },
   {
@@ -33,6 +38,8 @@ const hotels = [
     roomTypes: [{ type: "Standard", pricePerNight: 2800, capacity: 2 }, { type: "Family", pricePerNight: 4200, capacity: 4 }],
     location: { lat: 21.4320, lng: 91.9700 },
     landmarks: [{ name: "Laboni Beach", distanceKm: 0.1 }, { name: "Burmese Market", distanceKm: 1.2 }, { name: "Cox's Bazar Airport", distanceKm: 2.8 }],
+    applicationId: "GD-0103", owner: { name: "Abdul Karim", phone: "01711000103", email: "abdul.karim@example.com" },
+    tradeLicense: { number: "TRAD/0103/2026", validUntil: new Date("2027-01-31") },
     distanceFromCenterKm: 0.8, approvalStatus: "approved",
   },
   {
@@ -42,6 +49,8 @@ const hotels = [
     roomTypes: [{ type: "Cottage", pricePerNight: 7000, capacity: 3 }],
     location: { lat: 24.3065, lng: 91.7296 },
     landmarks: [{ name: "Lawachara National Park", distanceKm: 6 }, { name: "Srimangal Railway Station", distanceKm: 3.5 }],
+    applicationId: "GD-0104", owner: { name: "Joya Das", phone: "01711000104", email: "joya.das@example.com" },
+    tradeLicense: { number: "TRAD/0104/2026", validUntil: new Date("2027-06-30") },
     distanceFromCenterKm: 4, approvalStatus: "approved",
   },
   {
@@ -51,9 +60,47 @@ const hotels = [
     roomTypes: [{ type: "Standard", pricePerNight: 3500, capacity: 2 }],
     location: { lat: 21.9070, lng: 92.3470 },
     landmarks: [{ name: "Nilgiri Hills", distanceKm: 1 }, { name: "Bandarban Town", distanceKm: 46 }],
+    applicationId: "GD-0105", owner: { name: "Mong Marma", phone: "01711000105", email: "mong.marma@example.com" },
+    tradeLicense: { number: "TRAD/0105/2026", validUntil: new Date("2027-12-31") },
     distanceFromCenterKm: 46, approvalStatus: "pending",
   },
 ];
+
+// Applications shown in the Hotel Approval Portal (from the Figma design)
+// [applicationId, name, owner, district, address, submitted (Nov 2026), status, decided]
+const applications = [
+  ["GD-0121", "Hotel Shanti Nibash", "Rahim Uddin", "Cox's Bazar", "Sugandha Point, Kolatoli Road, Cox's Bazar", 10, "pending"],
+  ["GD-0120", "Meghna Riverside Hotel", "Farhana Islam", "Chandpur", "Boro Station Road, Chandpur Sadar", 9, "pending"],
+  ["GD-0119", "Paharika Hill Retreat", "Tanvir Ahmed", "Bandarban", "Chimbuk Road, Bandarban Sadar", 9, "pending"],
+  ["GD-0118", "Surma Garden Hotel", "Nadia Akter", "Sylhet", "Zindabazar, Sylhet Sadar", 8, "approved", 8],
+  ["GD-0117", "Bay Breeze Inn", "Kamal Hossain", "Chattogram", "Patenga Road, Chattogram", 8, "pending"],
+  ["GD-0116", "Padma View Hotel", "Shahidul Alam", "Rajshahi", "Padma Residential Area, Rajshahi", 7, "rejected", 7, "Trade license is unclear. Please upload a readable copy."],
+  ["GD-0115", "Tea Valley Lodge", "Sadia Rahman", "Moulvibazar", "Bhanugach Road, Sreemangal", 7, "pending"],
+  ["GD-0114", "Green Bengal Suites", "Imran Hasan", "Dhaka", "Road 11, Banani, Dhaka", 6, "pending"],
+  ["GD-0113", "Bengal Grand Hotel", "Rubina Chowdhury", "Dhaka", "Kemal Ataturk Avenue, Banani, Dhaka", 5, "approved", 7],
+  ["GD-0112", "Royal Kuakata Inn", "Jahid Hasan", "Patuakhali", "Beach Road, Kuakata", 4, "approved", 6],
+  ["GD-0111", "Sundarban Eco Stay", "Mitali Roy", "Khulna", "Mongla Port Road, Khulna", 3, "approved", 5],
+  ["GD-0110", "North Star Residence", "Arif Rahman", "Rangpur", "Station Road, Rangpur", 2, "approved", 4],
+  ["GD-0108", "City Comfort Inn", "Habib Ullah", "Dhaka", "Motijheel C/A, Dhaka", 2, "rejected", 6, "Address could not be verified."],
+  ["GD-0107", "Sea Pearl Residence", "Selina Parvin", "Cox's Bazar", "Hotel Motel Zone, Cox's Bazar", 1, "rejected", 4, "Trade license has expired."],
+  ["GD-0106", "Hill View Guest House", "Prodip Chakma", "Rangamati", "Reserve Bazar, Rangamati", 1, "rejected", 3, "Photos do not match the property address."],
+].map(([applicationId, name, owner, district, address, submitted, approvalStatus, decided, rejectionReason], i) => ({
+  name,
+  slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  applicationId,
+  district,
+  address,
+  starRating: 3 + (i % 2),
+  amenities: ["Free Wi-Fi", "Parking", "Restaurant"],
+  roomTypes: [{ type: "Standard", pricePerNight: 3000 + i * 250, capacity: 2 }],
+  owner: { name: owner, phone: `0181100${String(121 - i).padStart(4, "0")}`, email: `${owner.toLowerCase().replace(/[^a-z]+/g, ".")}@example.com` },
+  tradeLicense: { number: `TRAD/${applicationId.slice(3)}/2026`, validUntil: new Date("2027-06-30") },
+  approvalStatus,
+  createdAt: new Date(`2026-11-${String(submitted).padStart(2, "0")}T10:00:00+06:00`),
+  reviewedAt: decided ? new Date(`2026-11-${String(decided).padStart(2, "0")}T15:00:00+06:00`) : undefined,
+  reviewedBy: decided ? "Nusrat Jahan" : undefined,
+  rejectionReason,
+}));
 
 const roomsFor = {
   "inani-shore-resort": [["101", "Deluxe", 1], ["102", "Deluxe", 1], ["103", "Deluxe", 1], ["201", "Suite", 2], ["202", "Suite", 2]],
@@ -65,9 +112,17 @@ const roomsFor = {
 
 (async () => {
   await connectDB();
-  await Promise.all([Hotel.deleteMany(), Room.deleteMany(), Booking.deleteMany()]);
+  await Promise.all([Hotel.deleteMany(), Room.deleteMany(), Booking.deleteMany(), AuditLog.deleteMany()]);
 
   const created = await Hotel.insertMany(hotels);
+  const apps = await Hotel.insertMany(applications, { timestamps: false });
+  await AuditLog.insertMany(
+    apps.filter((h) => h.approvalStatus !== "pending").map((h) => ({
+      action: h.approvalStatus === "approved" ? "hotel.approved" : "hotel.rejected",
+      hotel: h._id, hotelName: h.name, applicationId: h.applicationId,
+      performedBy: h.reviewedBy, reason: h.rejectionReason, createdAt: h.reviewedAt,
+    }))
+  );
   const bySlug = Object.fromEntries(created.map((h) => [h.slug, h]));
 
   for (const [slug, list] of Object.entries(roomsFor)) {
@@ -90,6 +145,6 @@ const roomsFor = {
       checkInDate: today, checkOutDate: new Date(today.getTime() + 1 * day), totalAmount: 4500 },
   ]);
 
-  console.log(`Seeded ${created.length} hotels, rooms and 4 bookings`);
+  console.log(`Seeded ${created.length} hotels, ${apps.length} hotel applications, rooms and 4 bookings`);
   await mongoose.disconnect();
 })().catch((e) => { console.error(e); process.exit(1); });

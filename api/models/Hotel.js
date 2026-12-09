@@ -39,13 +39,40 @@ const hotelSchema = new mongoose.Schema(
     checkInTime: { type: String, default: "14:00" },
     checkOutTime: { type: String, default: "12:00" },
     approvalStatus: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+
+    // Hotel Approval Portal: what the manager submits and what the admin decides
+    applicationId: { type: String, unique: true, sparse: true, uppercase: true }, // e.g. GD-0121
+    owner: {
+      name: { type: String, trim: true },
+      phone: { type: String, trim: true },
+      email: { type: String, trim: true, lowercase: true },
+    },
+    tradeLicense: {
+      number: { type: String, trim: true },
+      validUntil: Date,
+      documentUrl: String,
+    },
+    reviewedAt: Date,
+    reviewedBy: String,
+    rejectionReason: { type: String, trim: true },
   },
   { timestamps: true }
 );
 
+// Give every new application a sequential id such as GD-0121
+hotelSchema.pre("validate", async function () {
+  if (this.applicationId) return;
+  const last = await this.constructor.findOne({ applicationId: /^GD-\d+$/ }).sort({ applicationId: -1 }).select("applicationId");
+  const next = last ? Number(last.applicationId.slice(3)) + 1 : 1;
+  this.applicationId = `GD-${String(next).padStart(4, "0")}`;
+});
+
 // cheapest room price, used for comparison
 hotelSchema.virtual("startingPrice").get(function () {
   return this.roomTypes?.length ? Math.min(...this.roomTypes.map((r) => r.pricePerNight)) : undefined;
+});
+hotelSchema.virtual("isVerified").get(function () {
+  return this.approvalStatus === "approved";
 });
 hotelSchema.set("toJSON", { virtuals: true, versionKey: false, transform: (doc, ret) => { delete ret.id; return ret; } });
 

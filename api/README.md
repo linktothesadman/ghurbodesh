@@ -1,8 +1,9 @@
 # GhurboDesh API (CSE471 Assignment 03)
 
-Express.js + MongoDB backend for two GhurboDesh features:
+Express.js + MongoDB backend for GhurboDesh. Features so far:
 - **Feature 01: Front-Desk Check-In** (`/api/checkin` by 6-digit confirmation code, plus `/api/frontdesk` tools)
 - **Feature 02: Side-by-Side Hotel Comparison** (`/api/hotels`)
+- **Hotel Approval Portal** (`/api/admin`): Tourism Board admins approve or reject hotel applications
 
 ## Run it
 All commands below are run from inside the `api/` folder (`cd api`).
@@ -46,3 +47,17 @@ Seeded bookings (ref / 6-digit confirmation code):
 | 2.4 | POST | /api/hotels |
 | 2.5 | PUT | /api/hotels/:idOrSlug |
 | 2.6 | DELETE | /api/hotels/:idOrSlug |
+| 3.1 | GET | /api/admin/stats (total, pending, verified, rejected) |
+| 3.2 | GET | /api/admin/hotels?status=pending\|approved\|rejected\|all&q=&page=&limit= |
+| 3.3 | GET | /api/admin/pending-hotels (same as 3.2 with status=pending) |
+| 3.4 | GET | /api/admin/hotels/:idOrSlug (details + decision history) |
+| 3.5 | PATCH | /api/admin/hotels/:idOrSlug/approve |
+| 3.6 | PATCH | /api/admin/hotels/:idOrSlug/reject `{ reason }` |
+| 3.7 | GET | /api/admin/audit-log?limit= |
+
+Approving makes a hotel show up in `/api/hotels` straight away. Every decision is written to the audit log,
+and the owner gets an email. Emails use the SMTP settings in `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+`SMTP_PASS`, `MAIL_FROM`), or a free Ethereal test inbox when none are set; the preview link is printed in the
+server log. A failed email never blocks the decision.
+
+Until login is added, the admin's name for the audit log is read from an `X-Admin-Name` request header.

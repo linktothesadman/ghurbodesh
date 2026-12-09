@@ -13,6 +13,8 @@ app.use("/api/frontdesk", require("./routes/frontdeskRoutes"));
 app.use("/api/checkin", require("./routes/checkinRoutes")); // check-in by 6-digit confirmation code
 // Feature 02: Side-by-Side Hotel Comparison
 app.use("/api/hotels", require("./routes/hotelRoutes"));
+// Hotel Approval Portal (Tourism Board admins)
+app.use("/api/admin", require("./routes/adminRoutes"));
 
 app.get("/", (req, res) => res.json({ app: "GhurboDesh API", status: "running" }));
 
