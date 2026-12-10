@@ -12,11 +12,18 @@ Express.js + MongoDB backend for GhurboDesh. Features so far:
 ## Run it
 All commands below are run from inside the `api/` folder (`cd api`).
 
-1. Install Node.js 18+ and MongoDB (local, or a free MongoDB Atlas cluster).
+1. Install Node.js 20.19+ (22 LTS recommended). MongoDB is optional, see `npm run demo` below.
 2. `npm install`
-3. Copy `.env.example` to `.env`, set `PORT` to the **last 4 digits of your student ID**, and set `MONGO_URI`.
+3. Copy `.env.example` to `.env` (`cp .env.example .env`; Windows Command Prompt: `copy .env.example .env`), set `PORT` to the **last 4 digits of your student ID**, and set `MONGO_URI`.
 4. `npm run seed`  (loads sample hotels, users, bookings, payments, reviews, room listings and souvenirs; dates are relative to *today*)
 5. `npm start`  → `GhurboDesh API running on http://127.0.0.1:<PORT>`
+
+No MongoDB on your computer? Skip steps 4–5 and run `npm run demo`: it starts a temporary MongoDB, loads the
+demo data and starts the API in one go. The first run downloads MongoDB (about 100 MB); the data resets each time
+you stop it with Ctrl+C.
+
+If `npm run seed` or `npm start` says `connect ECONNREFUSED 127.0.0.1:27017`, MongoDB is not running: start the
+MongoDB service, use an Atlas connection string in `MONGO_URI`, or use `npm run demo`.
 
 ## Postman
 Import `GhurboDesh.postman_collection.json`, then edit the collection variable `baseUrl` to `http://127.0.0.1:<PORT>`.

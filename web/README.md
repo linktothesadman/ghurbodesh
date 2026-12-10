@@ -4,10 +4,9 @@ React + Vite + Tailwind CSS frontend for GhurboDesh.
 
 ## Run it
 1. Start the API first (see [`../api/README.md`](../api/README.md)).
-2. From this folder:
+2. From this folder (no `.env` needed: it uses `PORT` from `api/.env`; set `VITE_API_PROXY` in `web/.env` only to point elsewhere):
    ```bash
    npm install
-   cp .env.example .env      # set VITE_API_PROXY to the API address, e.g. http://127.0.0.1:5000
    npm run dev               # http://localhost:5173
    ```
 3. `npm run build` makes a production build in `dist/`. For a deployed build, set `VITE_API_URL` to the API's address.

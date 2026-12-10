@@ -29,13 +29,27 @@ Farzad Aryan Rahman
 | `web/` | React + Vite + Tailwind CSS frontend. See [`web/README.md`](web/README.md). |
 
 ## Quick start
+You need **Node.js 20.19+** (22 LTS recommended). Run the API and the website in two terminals.
+
+**1. API** (in `api/`)
 ```bash
-# terminal 1: API
-cd api && npm install && cp .env.example .env && npm run seed && npm start
-# terminal 2: website
-cd web && npm install && cp .env.example .env && npm run dev
+cd api
+npm install
+cp .env.example .env     # Windows Command Prompt: copy .env.example .env
 ```
-Open http://localhost:5173.
+Set `PORT` in `api/.env` to the last 4 digits of your student ID, then either:
+- **No MongoDB installed:** `npm run demo` starts a temporary database with the demo data and runs the API.
+  The first run downloads MongoDB (about 100 MB). Data resets every time you stop it with Ctrl+C.
+- **With MongoDB** (installed locally, or a MongoDB Atlas connection string in `MONGO_URI`):
+  `npm run seed` once, then `npm start`.
+
+**2. Website** (in `web/`)
+```bash
+cd web
+npm install
+npm run dev
+```
+Open http://localhost:5173. The website finds the API from `PORT` in `api/.env`, so `web/.env` is optional.
 
 ## Features
 | Feature | Website | API |
