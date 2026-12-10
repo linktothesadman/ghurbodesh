@@ -21,7 +21,7 @@ All commands below are run from inside the `api/` folder (`cd api`).
 ## Postman
 Import `GhurboDesh.postman_collection.json`, then edit the collection variable `baseUrl` to `http://127.0.0.1:<PORT>`.
 
-Run the requests **in order** (1.1 → 1.6, then 2.1 → 2.6). Check-in, check-out and delete change data,
+Run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, then 5.1 → 5.17). Check-in, check-out and delete change data,
 so if you need to retake a screenshot, run `npm run seed` again to reset everything.
 
 Seeded bookings (ref / 6-digit confirmation code):
@@ -104,20 +104,30 @@ With `includeSouvenirs: true` the items in the user's bag are added to the bill,
 emptied once the payment goes through. A booking becomes reviewable when the front desk checks the guest out.
 
 ### Room listings and souvenirs
+These are also in the Postman collection (folders "Property & Room Listings" and "Local Souvenir Storefront").
+
 | # | Method | Endpoint |
 |---|---|---|
-| 5.1 | GET | /api/rooms?hotel=&type=&status=&search= |
-| 5.2 | GET | /api/rooms/stats/summary?hotel= |
-| 5.3 | GET | /api/rooms/:id |
-| 5.4 | POST | /api/rooms `{ hotel, roomName, roomType, baseRate, guestCapacity, amenities[], description, imageUrl, status }` |
-| 5.5 | PUT | /api/rooms/:id |
-| 5.6 | PATCH | /api/rooms/:id/status `{ status: published\|draft }` |
-| 5.7 | DELETE | /api/rooms/:id |
-| 5.8 | GET | /api/souvenirs?search=&district=&category=&sort=featured\|price_asc\|price_desc\|newest |
-| 5.9 | GET / POST / PUT / DELETE | /api/souvenirs, /api/souvenirs/:id |
-| 5.10 | GET | /api/cart (signed-in user's bag) |
-| 5.11 | POST | /api/cart/items `{ productId, quantity? }` |
-| 5.12 | PATCH / DELETE | /api/cart/items/:productId (`{ quantity }` for PATCH) |
+| 5.1 | POST | /api/rooms `{ hotel, roomName, roomType, baseRate, guestCapacity, amenities[], description, imageUrl, status: "published" }` |
+| 5.2 | POST | /api/rooms (same, with `status: "draft"`) |
+| 5.3 | GET | /api/rooms?hotel=&type=&status=&search= |
+| 5.4 | GET | /api/rooms/stats/summary?hotel= |
+| 5.5 | GET | /api/rooms/:id |
+| 5.6 | PUT | /api/rooms/:id |
+| 5.7 | PATCH | /api/rooms/:id/status `{ status: published\|draft }` |
+| 5.8 | DELETE | /api/rooms/:id |
+| 5.9 | POST | /api/souvenirs `{ name, category, district, price, stock, tag, description, imageUrl, isFeatured }` |
+| 5.10 | GET | /api/souvenirs?search=&district=&category=&sort=featured\|price_asc\|price_desc\|newest |
+| 5.11 | GET | /api/souvenirs/:id |
+| 5.12 | PUT | /api/souvenirs/:id |
+| 5.13 | GET | /api/cart (the bag of the user in `X-User-Id`) |
+| 5.14 | POST | /api/cart/items `{ productId, quantity? }` |
+| 5.15 | PATCH | /api/cart/items/:productId `{ quantity }` |
+| 5.16 | DELETE | /api/cart/items/:productId |
+| 5.17 | DELETE | /api/souvenirs/:id |
+
+`hotel` is a hotel's id or slug. Creating a room or souvenir saves its id in the collection's `roomId` / `productId`
+variable for the requests after it, and the bag requests use the `userId` variable (`rahim@example.com`).
 
 Room types: Suite, Double, Family, Single, Twin. Amenities: Wi-Fi, Air conditioning, Breakfast, Parking, Balcony,
 Kitchenette. Souvenir categories: Pottery, Weaving, Textiles, Crafts. Prices are in BDT.
