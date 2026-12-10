@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import Icon from "../../components/Icon";
+import FigmaIcon from "../../components/FigmaIcon";
 import Pagination from "../../components/Pagination";
 import { Loading, ErrorNote, Empty } from "../../components/States";
 import { useApi } from "../../lib/useApi";
@@ -46,23 +46,23 @@ export default function HotelList({ status }) {
   const d = list.data;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between">
+    <div>
+      <div className="flex items-start justify-between">
         <div>
           <div className="eyebrow">Hotel management</div>
-          <h2 className="page-title mt-1">{view.title}</h2>
-          <p className="mt-1 text-[15px] text-muted">{view.subtitle}</p>
+          <h2 className="page-title mt-[9px]">{view.title}</h2>
+          <p className="mt-1.5 text-sm leading-[21px] text-muted">{view.subtitle}</p>
         </div>
-        {d && <span className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-ink-2">{view.count(d.total)}</span>}
+        {d && <span className="mt-[31px] inline-flex h-[30px] min-w-[118px] items-center rounded-[5px] border border-line bg-panel px-3.5 text-xs leading-[18px] text-muted">{view.count(d.total)}</span>}
       </div>
 
-      <label className="relative block">
-        <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
-        <input className="input pl-10" placeholder="Search by hotel name, owner or location" value={draft}
+      <label className="relative mt-[35px] block">
+        <FigmaIcon name="search" className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-muted" />
+        <input className="input pl-[41px]" placeholder="Search by hotel name, owner or location" value={draft}
           onChange={(e) => setDraft(e.target.value)} />
       </label>
 
-      <div className="card overflow-hidden">
+      <div className="card mt-6 overflow-hidden">
         {list.loading && !d && <Loading />}
         <ErrorNote error={list.error} onRetry={list.reload} className="m-4" />
         {d && (d.hotels.length ? (

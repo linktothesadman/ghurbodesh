@@ -33,7 +33,8 @@ src/
   index.css     design tokens (colours, fonts, radii) and shared classes
 ```
 
-All colours, fonts and corner radii live in the `@theme` block in `src/index.css`.
-Change them there to restyle the whole app.
+The look follows the Figma file "GhurboDesh - Hotel Approval Portal". All colours, fonts and corner radii
+live in the `@theme` block in `src/index.css`; change them there to restyle the whole app.
+Icons and sample photos exported from Figma are in `public/figma/`.
 
 Login is not built yet: the admin name shown in the header is a placeholder in `src/lib/api.js`.
