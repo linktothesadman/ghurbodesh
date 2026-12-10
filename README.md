@@ -1,70 +1,62 @@
-# GhurboDesh
+# GhurboDesh – Hotel Approval Portal + Wishlist (CSE471, Group 4)
 
-**National Tourism Reconstruction & Smart Hospitality Network** – a tourism and hospitality platform for
-Bangladesh. It connects travellers, hotel staff and the Tourism Board on one system.
+Tirtho Biswas (23101391) – features:
 
-- **Travellers** browse verified hotels, compare up to three side by side (rates, amenities, ratings, distances to
-  landmarks) and see their bookings on "My trips". They pay through a demo payment gateway (card,
-  bKash/Nagad/Rocket/Upay or bank) and get a receipt and printable invoice. They can also buy local crafts from the
-  souvenir storefront with their trip, and review a hotel after they check out.
-- **Hotel front desks** check guests in and out with a 6-digit confirmation code, verify ID and assign rooms.
-- **Hotel managers** create, edit, publish and remove the room listings guests see.
-- **Tourism Board admins** review hotel applications, check trade licenses, and approve or reject them with a
-  reason. Owners are notified by email and every decision is kept in an audit log.
+| # | Feature | Doc reference |
+|---|---------|---------------|
+| 1 | Dashboard & View Applications | Module 1 – Hotel Approval Portal, Common Workflow #2 |
+| 2 | Approve & Reject Applications (reason, email, audit log) | Module 1 – Hotel Approval Portal |
+| 3 | Wishlist & Destination Planner | Module 4 – Wishlist & Destination Planner |
 
-**Stack:** Node.js, Express and MongoDB (Mongoose) for the API; React, Vite and Tailwind CSS for the website.
+**Stack:** React + Tailwind (Vite) frontend, Flask + SQLite backend (port 1391), JWT auth with role checks.
 
-**Team:** 
-Group 4
-Sadman Zahid Khan
-Md Nafiul Hasan
-Tirtho Biswas
-Farzad Aryan Rahman
+## Run it
 
-## Structure
-
-| Folder | Contents |
-|---|---|
-| `api/` | Express.js + MongoDB backend. See [`api/README.md`](api/README.md) for setup and endpoints. |
-| `web/` | React + Vite + Tailwind CSS frontend. See [`web/README.md`](web/README.md). |
-
-## Quick start
-You need **Node.js 20.19+** (22 LTS recommended). Run the API and the website in two terminals.
-
-**1. API** (in `api/`)
+### 1. Backend
 ```bash
-cd api
-npm install
-cp .env.example .env     # Windows Command Prompt: copy .env.example .env
+cd backend
+python -m venv venv
+venv\Scripts\activate          # Windows   (Mac/Linux: source venv/bin/activate)
+pip install -r requirements.txt
+python app.py                  # http://127.0.0.1:1391  (creates + seeds hotel_portal.db automatically)
 ```
-Set `PORT` in `api/.env` to the last 4 digits of your student ID, then either:
-- **No MongoDB installed:** `npm run demo` starts a temporary database with the demo data and runs the API.
-  The first run downloads MongoDB (about 100 MB). Data resets every time you stop it with Ctrl+C.
-- **With MongoDB** (installed locally, or a MongoDB Atlas connection string in `MONGO_URI`):
-  `npm run seed` once, then `npm start`.
+If you have an old `hotel_portal.db` it is upgraded automatically; to start fresh just delete it.
 
-**2. Website** (in `web/`)
+### 2. Frontend (new terminal)
 ```bash
-cd web
+cd frontend
 npm install
-npm run dev
+npm run dev                    # http://localhost:5173  (/api is proxied to port 1391)
 ```
-Open http://localhost:5173. The website finds the API from `PORT` in `api/.env`, so `web/.env` is optional.
 
-## Features
-| Feature | Website | API |
-|---|---|---|
-| Front-Desk Check-In | `/frontdesk` | `/api/checkin`, `/api/frontdesk` |
-| Side-by-Side Hotel Comparison | `/hotels`, `/compare` | `/api/hotels` |
-| Hotel Approval Portal | `/admin` | `/api/admin` |
-| Demo Payment Gateway & Receipts | `/trips`, `/trips/:ref/pay`, `/receipts/:txn` | `/api/payment` |
-| Verified Guest Reviews | `/hotels/:slug/reviews` | `/api/hotels/:id/reviews`, `/api/reviews` |
-| Property & Room Listings | `/manage/rooms` | `/api/rooms` |
-| Local Souvenir Storefront | `/souvenirs` | `/api/souvenirs`, `/api/cart` |
+### Demo logins
+| Role | Email | Password |
+|------|-------|----------|
+| Admin (Tourism Board) | admin@ghurbodesh.com | admin123 |
+| Traveler | traveler@ghurbodesh.com | traveler123 |
 
-The features share one database and feed each other: an approved hotel appears for travellers and its manager can
-publish rooms; published rooms set the prices travellers see and compare; a paid booking's code checks the guest in,
-and the front desk sees the payment and the souvenirs to hand over; checking out lets the guest review the stay, and
-verified ratings show on the hotel page and in the comparison.
+## How to demo
+1. **Admin:** log in → Dashboard stats → *Hotel Applications* → *View Details* → open the license → **Approve**, or **Reject** with a reason.
+   The hotel moves to Verified/Rejected, an `audit_log` row is written and an email is sent/logged.
+2. **Traveler:** log in → *Explore* shows only **verified** hotels (approve one as admin and it appears) and heritage sites →
+   tap hearts (instant/optimistic) → *My Wishlist* groups saved places by district.
 
-New modules go in the same two apps: a Mongoose model, controller and route file in `api/`, and a page in `web/src/pages/`.
+## Email (Nodemailer/Ethereal equivalent)
+Without config, emails are printed in the backend console and saved in the `email_outbox` table.
+For a real test inbox, create a free account at https://ethereal.email and set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`
+(see `backend/.env.example`) before running `python app.py`, then open the preview inbox on Ethereal.
+
+## API
+| Method | Path | Who |
+|--------|------|-----|
+| POST | /api/auth/login | all |
+| GET | /api/dashboard/stats | admin |
+| GET | /api/hotels?status=&q=&page=&page_size= | admin |
+| GET | /api/admin/pending-hotels | admin |
+| GET | /api/hotels/<id> | admin |
+| PUT/PATCH | /api/hotels/<id>/approve | admin |
+| PUT/PATCH | /api/hotels/<id>/reject  `{reason}` | admin |
+| GET | /api/audit-log | admin |
+| GET | /api/explore/hotels, /api/explore/sites | traveler |
+| GET / POST | /api/wishlist  `{item_type: hotel\|site, item_id}` | traveler |
+| DELETE | /api/wishlist/<item_type>/<item_id> | traveler |
