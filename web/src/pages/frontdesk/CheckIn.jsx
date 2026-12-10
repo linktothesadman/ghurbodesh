@@ -136,12 +136,26 @@ export default function CheckIn() {
                 <Detail label="Guests">{booking.guests}</Detail>
                 <Detail label="Check-in">{formatDate(booking.checkInDate)}</Detail>
                 <Detail label="Check-out">{formatDate(booking.checkOutDate)} ({nights(booking)} night{nights(booking) > 1 ? "s" : ""})</Detail>
-                <Detail label="Total">{taka(booking.totalAmount)}</Detail>
+                <Detail label="Bill">
+                  {taka(booking.amountDue ?? booking.totalAmount)}{" "}
+                  <span className={`ml-1 rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${booking.paymentStatus === "paid" ? "bg-verified-soft text-verified" : "bg-pending-soft text-pending"}`}>
+                    {booking.paymentStatus === "paid" ? "Paid online" : "Collect at desk"}
+                  </span>
+                </Detail>
                 <Detail label="Room">{booking.room?.roomNumber ? `Room ${booking.room.roomNumber}` : "Not assigned"}</Detail>
                 <Detail label="Checked in at">{booking.checkedInAt ? `${formatDate(booking.checkedInAt)}, ${formatTime(booking.checkedInAt)}` : "—"}</Detail>
                 <Detail label="ID verified">{booking.idDocument?.verified ? `${booking.idDocument.idType} ${booking.idDocument.idNumber}` : "Not yet"}</Detail>
               </div>
 
+              {booking.souvenirs?.length > 0 && (
+                <div className="mx-7 mb-5 flex items-start gap-3 rounded-[10px] border border-line bg-panel px-4 py-3 text-sm text-ink-2">
+                  <Icon name="bag" size={18} className="mt-0.5 shrink-0 text-brand" />
+                  <div>
+                    <div className="font-semibold text-ink">Souvenirs to hand over</div>
+                    {booking.souvenirs.map((s) => `${s.name} × ${s.quantity}`).join(", ")} · ordered and paid with this booking
+                  </div>
+                </div>
+              )}
               {otherHotel && (
                 <div className="mx-7 mb-5 rounded-[10px] border border-pending/20 bg-pending-soft px-4 py-3 text-sm text-pending">
                   This booking is for {booking.hotel?.name}, not the hotel selected above.

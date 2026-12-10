@@ -130,7 +130,7 @@ const img = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=cro
 
 // Property & Room Listings (Farzad) – [name, type, rate, capacity, amenities, description, image, status]
 const roomListings = [
-  ["Deluxe Riverside Suite", "Suite", 8500, 3, ["Wi-Fi", "Air conditioning", "Breakfast"], "Spacious suite with a private balcony and morning breakfast.", "1590490360182-c33d57733427", "published"],
+  ["Tea Garden Suite", "Suite", 8500, 3, ["Wi-Fi", "Air conditioning", "Breakfast"], "Spacious suite with a private balcony over the tea garden and morning breakfast.", "1590490360182-c33d57733427", "published"],
   ["Heritage Double Room", "Double", 5200, 2, ["Wi-Fi", "Air conditioning", "Balcony"], "Classic double room with courtyard views.", "1566665797739-1674de7a421a", "published"],
   ["Family Courtyard Room", "Family", 9800, 5, ["Wi-Fi", "Air conditioning", "Kitchenette", "Parking"], "Large family room with a kitchenette and parking.", "1582719478250-c89cae4dc85b", "draft"],
   ["Standard Single Room", "Single", 3000, 1, ["Wi-Fi", "Air conditioning"], "Cosy room for solo travellers with fast Wi-Fi.", "1631049307264-da0ec9d70304", "published"],
@@ -193,7 +193,7 @@ const souvenirs = [
   });
   const past = (from, nights) => ({ status: "checked_out", paymentStatus: "paid", paidAt: at(from - 10), checkedInAt: at(from), checkedOutAt: at(from + nights) });
   const trips = await Booking.insertMany([
-    trip("GD-PAY001", "482913", rahim, "Deluxe", 2, 2, 3, 9500),
+    trip("GD-PAY001", "482913", rahim, "Deluxe", 2, 0, 3, 9500),
     trip("GD-PAY002", "739104", rahim, "Suite", 2, 15, 2, 16000),
     trip("GD-REV003", "115577", rahim, "Deluxe", 2, -45, 3, 9500, past(-45, 3)),
     trip("GD-REV004", "660214", rahim, "Deluxe", 1, 26, 2, 9500, { paymentStatus: "paid", paidAt: at(-3) }),
@@ -218,7 +218,7 @@ const souvenirs = [
 
   // Room listings and souvenirs (Farzad)
   await RoomListing.insertMany(roomListings.map(([roomName, roomType, baseRate, guestCapacity, amenities, description, image, status]) => ({
-    hotel: inani._id, roomName, roomType, baseRate, guestCapacity, amenities, description, imageUrl: img(image), status,
+    hotel: bySlug["srimangal-tea-valley-resort"]._id, roomName, roomType, baseRate, guestCapacity, amenities, description, imageUrl: img(image), status,
   })));
   const crafts = await Souvenir.insertMany(souvenirs.map(([name, category, district, price, stock, tag, description, image, isFeatured]) => ({
     name, category, district, price, stock, tag, description, imageUrl: img(image), isFeatured,

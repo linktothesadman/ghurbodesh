@@ -164,6 +164,11 @@ export default function HotelDetails() {
                 <p className="mt-3 rounded-[6px] bg-rejected-soft px-3 py-2 text-[13px] text-rejected">{hotel.rejectionReason}</p>
               )}
               {lastDecision && <p className="mt-3 text-[11px] text-muted">Recorded in the audit log.</p>}
+              {hotel.approvalStatus === "approved" && (
+                <p className="mt-3 text-[13px] text-muted">Travellers can now find it, and its manager can publish rooms.{" "}
+                  <Link to={`/hotels/${hotel.slug}`} target="_blank" className="font-semibold text-brand hover:underline">View the guest page ↗</Link>
+                </p>
+              )}
             </section>
           )}
         </div>

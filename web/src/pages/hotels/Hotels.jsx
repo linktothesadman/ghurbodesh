@@ -81,7 +81,7 @@ export default function Hotels() {
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-[17px] font-semibold text-ink">{h.name}</h2>
+                    <h2 className="text-[17px] font-semibold text-ink"><Link to={`/hotels/${h.slug}`} className="hover:text-brand">{h.name}</Link></h2>
                     {h.guestRating > 0 && <span className="rounded-[8px] bg-brand px-2 py-1 text-xs font-bold text-white">{h.guestRating.toFixed(1)}</span>}
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-[13px] text-muted">

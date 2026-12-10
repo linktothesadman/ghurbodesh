@@ -10,6 +10,7 @@ import CheckIn from "./pages/frontdesk/CheckIn";
 import Hotels from "./pages/hotels/Hotels";
 import Compare from "./pages/hotels/Compare";
 import Reviews from "./pages/hotels/Reviews";
+import HotelPage from "./pages/hotels/HotelPage";
 import MyTrips from "./pages/trips/MyTrips";
 import Payment from "./pages/trips/Payment";
 import Receipt from "./pages/trips/Receipt";
@@ -24,6 +25,7 @@ export default function App() {
         <Route index element={<Navigate to="/hotels" replace />} />
         <Route path="hotels" element={<Hotels />} />
         <Route path="compare" element={<Compare />} />
+        <Route path="hotels/:slug" element={<HotelPage />} />
         <Route path="hotels/:slug/reviews" element={<Reviews />} />
         <Route path="souvenirs" element={<Souvenirs />} />
         <Route path="trips" element={<MyTrips />} />

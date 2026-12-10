@@ -48,7 +48,7 @@ function TripCard({ b }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[17px] font-semibold text-ink">{b.hotel?.name}</h2>
+          <h2 className="text-[17px] font-semibold text-ink"><Link to={`/hotels/${b.hotel?.slug}`} className="hover:text-brand">{b.hotel?.name}</Link></h2>
           <StatusBadge status={b.status} />
           <StatusBadge status={b.paymentStatus} />
         </div>

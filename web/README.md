@@ -16,6 +16,7 @@ React + Vite + Tailwind CSS frontend for GhurboDesh.
 | Path | Page | Feature |
 |---|---|---|
 | `/hotels` | Verified hotels with filters; pick up to 3 to compare | Side-by-Side Hotel Comparison |
+| `/hotels/:slug` | Hotel page: rooms published by its manager, verified reviews, amenities, landmarks | Comparison, Room Listings, Reviews |
 | `/compare?ids=…` | Comparison table with the best value in each row highlighted | Side-by-Side Hotel Comparison |
 | `/frontdesk` | Check a guest in or out with their 6-digit confirmation code; today's arrivals | Front-Desk Check-In |
 | `/admin` | Dashboard: totals and recent applications | Hotel Approval Portal |

@@ -37,7 +37,7 @@ Trips for the payment and review demo (signed in as Rahim Uddin, `X-User-Id: rah
 
 | Ref | Code | Notes |
 |---|---|---|
-| `GD-PAY001` | `482913` | Unpaid, arrives in 2 days: pay it (his bag already holds 2 souvenirs) |
+| `GD-PAY001` | `482913` | Unpaid, arrives today: pay it (his bag already holds 2 souvenirs), then check in at the front desk |
 | `GD-PAY002` | `739104` | Unpaid, in 15 days |
 | `GD-REV003` | `115577` | Checked out and paid: can be reviewed |
 | `GD-REV004` | `660214` | Paid, upcoming: not reviewable yet |

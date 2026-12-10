@@ -1,9 +1,26 @@
 const Hotel = require("../models/Hotel");
 const Room = require("../models/Room");
 const Booking = require("../models/Booking");
+const RoomListing = require("../models/RoomListing");
+const Review = require("../models/Review");
 const { findHotel, asyncHandler, httpError } = require("./helpers");
 
-const startingPrice = (h) => Math.min(...h.roomTypes.map((r) => r.pricePerNight));
+// Rooms on offer: the listings the hotel manager has published, or the room types from the
+// hotel's application when nothing is published yet. Prices and comparison use these.
+async function offersFor(hotels) {
+  const listings = await RoomListing.find({ hotel: { $in: hotels.map((h) => h._id) }, status: "published" }).sort({ baseRate: 1 });
+  const byHotel = new Map();
+  for (const l of listings) {
+    const key = String(l.hotel);
+    if (!byHotel.has(key)) byHotel.set(key, []);
+    byHotel.get(key).push({ type: l.roomName, category: l.roomType, pricePerNight: l.baseRate, capacity: l.guestCapacity, amenities: l.amenities, imageUrl: l.imageUrl, description: l.description, _id: l._id });
+  }
+  return (h) => {
+    const listed = byHotel.get(String(h._id));
+    return listed ? { source: "listings", rooms: listed } : { source: "hotel", rooms: h.roomTypes.map((r) => r.toObject?.() ?? r) };
+  };
+}
+const minPrice = (offer) => Math.min(...offer.rooms.map((r) => r.pricePerNight));
 
 // API 2.1  GET /api/hotels?district=&minStars=&maxPrice=&amenity=&sort=price|rating|stars|distance
 // Lists approved hotels with filters, used to pick hotels for comparison
@@ -13,13 +30,18 @@ exports.listHotels = asyncHandler(async (req, res) => {
   if (status !== "all") filter.approvalStatus = status || "approved";
   if (district) filter.district = new RegExp(`^${district.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
   if (minStars) filter.starRating = { $gte: Number(minStars) };
-  if (maxPrice) filter["roomTypes.pricePerNight"] = { $lte: Number(maxPrice) };
   if (amenity) filter.amenities = { $all: amenity.split(",").map((a) => a.trim()) };
 
-  let hotels = await Hotel.find(filter).select("name slug district starRating guestRating reviewCount verifiedRating verifiedReviewCount roomTypes amenities distanceFromCenterKm location landmarks images approvalStatus");
+  const found = await Hotel.find(filter).select("name slug district starRating guestRating reviewCount verifiedRating verifiedReviewCount roomTypes amenities distanceFromCenterKm location landmarks images approvalStatus");
+  const offer = await offersFor(found);
+  let hotels = found.map((h) => {
+    const o = offer(h);
+    return { ...h.toJSON(), startingPrice: minPrice(o), listedRooms: o.source === "listings" ? o.rooms.length : 0 };
+  });
+  if (maxPrice) hotels = hotels.filter((h) => h.startingPrice <= Number(maxPrice));
 
   const sorters = {
-    price: (a, b) => startingPrice(a) - startingPrice(b),
+    price: (a, b) => a.startingPrice - b.startingPrice,
     rating: (a, b) => b.guestRating - a.guestRating,
     stars: (a, b) => b.starRating - a.starRating,
     distance: (a, b) => a.distanceFromCenterKm - b.distanceFromCenterKm,
@@ -46,6 +68,7 @@ exports.compareHotels = asyncHandler(async (req, res) => {
   const hotels = found.filter((h, i) => found.findIndex((x) => x._id.equals(h._id)) === i);
   if (hotels.length < 2) throw httpError(400, "Provide at least 2 different hotels");
 
+  const offer = await offersFor(hotels);
   const rows = hotels.map((h) => ({
     _id: h._id,
     name: h.name,
@@ -54,8 +77,11 @@ exports.compareHotels = asyncHandler(async (req, res) => {
     starRating: h.starRating,
     guestRating: h.guestRating,
     reviewCount: h.reviewCount,
-    startingPrice: startingPrice(h),
-    roomTypes: h.roomTypes,
+    verifiedRating: h.verifiedRating,
+    verifiedReviewCount: h.verifiedReviewCount,
+    startingPrice: minPrice(offer(h)),
+    roomTypes: offer(h).rooms,
+    roomsSource: offer(h).source, // "listings" = published by the hotel manager
     distanceFromCenterKm: h.distanceFromCenterKm,
     checkInTime: h.checkInTime,
     checkOutTime: h.checkOutTime,
@@ -69,6 +95,7 @@ exports.compareHotels = asyncHandler(async (req, res) => {
   const highlights = {
     lowestPrice: best((r) => r.startingPrice, (x, y) => x < y),
     highestGuestRating: best((r) => r.guestRating, (x, y) => x > y),
+    highestVerifiedRating: best((r) => (r.verifiedReviewCount ? r.verifiedRating : -1), (x, y) => x > y),
     mostStars: best((r) => r.starRating, (x, y) => x > y),
     closestToCenter: best((r) => r.distanceFromCenterKm, (x, y) => x < y),
     mostAmenities: best((r) => r.amenityCount, (x, y) => x > y),
@@ -104,7 +131,17 @@ exports.getHotel = asyncHandler(async (req, res) => {
   ]);
   const availability = Object.fromEntries(hotel.roomTypes.map((r) => [r.type, 0]));
   counts.forEach((c) => (availability[c._id] = c.available));
-  res.json({ success: true, hotel, availability });
+  const offer = (await offersFor([hotel]))(hotel);
+  const latestReviews = await Review.find({ hotel: hotel._id }).sort({ createdAt: -1 }).limit(2).populate("user", "name");
+  res.json({
+    success: true,
+    hotel,
+    availability,
+    rooms: offer.rooms,
+    roomsSource: offer.source,
+    startingPrice: minPrice(offer),
+    latestReviews: latestReviews.map((r) => ({ _id: r._id, guestName: r.user?.name || "Guest", rating: r.rating, comment: r.comment, createdAt: r.createdAt })),
+  });
 });
 
 // API 2.4  POST /api/hotels
@@ -138,6 +175,7 @@ exports.deleteHotel = asyncHandler(async (req, res) => {
   if (inHouse > 0) throw httpError(409, `Cannot delete: ${inHouse} guest(s) currently checked in`);
 
   const rooms = await Room.deleteMany({ hotel: hotel._id });
+  await RoomListing.deleteMany({ hotel: hotel._id });
   await Booking.updateMany({ hotel: hotel._id, status: "confirmed" }, { status: "cancelled" });
   await hotel.deleteOne();
   res.json({ success: true, message: `${hotel.name} deleted`, roomsRemoved: rooms.deletedCount });

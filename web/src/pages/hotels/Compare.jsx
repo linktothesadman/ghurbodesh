@@ -9,6 +9,7 @@ import { useCompare } from "../../lib/CompareContext";
 const HIGHLIGHT_LABELS = {
   lowestPrice: "Lowest price",
   highestGuestRating: "Top rated",
+  highestVerifiedRating: "Best guest reviews",
   mostStars: "Most stars",
   closestToCenter: "Closest to centre",
   mostAmenities: "Most amenities",
@@ -77,7 +78,7 @@ export default function Compare() {
             {hotels.map((h) => (
               <div key={h._id} className="border-l border-line-soft p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="text-[17px] font-semibold leading-snug text-ink">{h.name}</div>
+                  <Link to={`/hotels/${h.slug}`} className="text-[17px] font-semibold leading-snug text-ink hover:text-brand">{h.name}</Link>
                   <button onClick={() => removeHotel(h)} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-page hover:text-ink" aria-label={`Remove ${h.name}`}>
                     <Icon name="x" size={14} />
                   </button>
@@ -93,9 +94,17 @@ export default function Compare() {
           <GroupTitle>Price & rating</GroupTitle>
           <Row label="Starting price">{hotels.map((h) => <Cell key={h._id} win={best("lowestPrice", h.slug)}>{taka(h.startingPrice)} <span className="text-xs font-normal text-muted">/ night</span></Cell>)}</Row>
           <Row label="Guest rating">{hotels.map((h) => <Cell key={h._id} win={best("highestGuestRating", h.slug)}>{h.guestRating ? `${h.guestRating.toFixed(1)} / 10` : "No ratings yet"} {h.reviewCount ? <span className="text-xs font-normal text-muted">({h.reviewCount} reviews)</span> : null}</Cell>)}</Row>
+          <Row label="Verified reviews">{hotels.map((h) => (
+            <Cell key={h._id} win={h.verifiedReviewCount > 0 && best("highestVerifiedRating", h.slug)}>
+              {h.verifiedReviewCount
+                ? <Link to={`/hotels/${h.slug}/reviews`} className="hover:underline">{h.verifiedRating.toFixed(1)} / 5 <span className="text-xs font-normal text-muted">({h.verifiedReviewCount} from guests who stayed)</span></Link>
+                : <span className="text-faint">None yet</span>}
+            </Cell>
+          ))}</Row>
           <Row label="Star rating">{hotels.map((h) => <Cell key={h._id} win={best("mostStars", h.slug)}><Stars count={h.starRating} /></Cell>)}</Row>
-          <Row label="Room types">{hotels.map((h) => (
+          <Row label="Rooms">{hotels.map((h) => (
             <Cell key={h._id}>
+              {h.roomsSource === "listings" && <div className="mb-1 text-[11px] text-muted">Listed by the hotel</div>}
               <ul className="space-y-1">{h.roomTypes.map((r) => <li key={r.type} className="flex justify-between gap-2"><span>{r.type} <span className="text-xs text-muted">· {r.capacity} guests</span></span><span className="font-medium">{taka(r.pricePerNight)}</span></li>)}</ul>
             </Cell>
           ))}</Row>

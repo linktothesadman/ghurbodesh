@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import Dialog from "../../components/Dialog";
 import SafeImage from "../../components/SafeImage";
@@ -17,7 +17,7 @@ const EMPTY = { roomName: "", roomType: "Suite", baseRate: "", guestCapacity: 2,
 export default function RoomListings() {
   const [params, setParams] = useSearchParams();
   const hotels = useApi("/api/hotels");
-  const hotel = params.get("hotel") || hotels.data?.hotels?.find((h) => h.slug === "inani-shore-resort")?.slug || hotels.data?.hotels?.[0]?.slug;
+  const hotel = params.get("hotel") || hotels.data?.hotels?.find((h) => h.slug === "srimangal-tea-valley-resort")?.slug || hotels.data?.hotels?.[0]?.slug;
   const [filters, setFilters] = useState({ search: "", type: "all", status: "all" });
   const [search, setSearch] = useState("");
 
@@ -104,6 +104,7 @@ export default function RoomListings() {
           <select className="input mt-1" value={hotel || ""} onChange={(e) => setParams({ hotel: e.target.value })}>
             {(hotels.data?.hotels || []).map((h) => <option key={h._id} value={h.slug}>{h.name}</option>)}
           </select>
+          {hotel && <Link to={`/hotels/${hotel}`} target="_blank" className="mt-1.5 block text-right text-xs font-medium text-brand hover:underline">View the guest page ↗</Link>}
         </label>
       </div>
 
@@ -167,7 +168,7 @@ export default function RoomListings() {
           <h2 className="text-lg font-semibold text-ink">{editing ? "Edit room" : "Add a room"}</h2>
           <p className="mt-1 text-xs text-muted">{editing ? `Editing ${editing.roomName}.` : "Guests will see this listing once you publish it."}</p>
           <div className="mt-5 grid grid-cols-2 gap-4">
-            <label className="col-span-2"><span className="text-xs text-muted">Room name</span><input className="input mt-1 bg-surface" value={form.roomName} onChange={set("roomName")} placeholder="Deluxe Riverside Suite" /></label>
+            <label className="col-span-2"><span className="text-xs text-muted">Room name</span><input className="input mt-1 bg-surface" value={form.roomName} onChange={set("roomName")} placeholder="Tea Garden Suite" /></label>
             <label className="col-span-2"><span className="text-xs text-muted">Room category</span>
               <select className="input mt-1 bg-surface" value={form.roomType} onChange={set("roomType")}>{ROOM_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
             </label>

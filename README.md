@@ -48,4 +48,9 @@ Open http://localhost:5173.
 | Property & Room Listings | `/manage/rooms` | `/api/rooms` |
 | Local Souvenir Storefront | `/souvenirs` | `/api/souvenirs`, `/api/cart` |
 
+The features share one database and feed each other: an approved hotel appears for travellers and its manager can
+publish rooms; published rooms set the prices travellers see and compare; a paid booking's code checks the guest in,
+and the front desk sees the payment and the souvenirs to hand over; checking out lets the guest review the stay, and
+verified ratings show on the hotel page and in the comparison.
+
 New modules go in the same two apps: a Mongoose model, controller and route file in `api/`, and a page in `web/src/pages/`.

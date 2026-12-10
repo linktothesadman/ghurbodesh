@@ -51,7 +51,7 @@ export default function Reviews() {
     <div className="space-y-6">
       <nav className="flex items-center gap-2 text-sm text-muted">
         <Link to="/hotels" className="hover:text-ink">Hotels</Link><span>›</span>
-        <span>{s.hotel.name}</span><span>›</span><span className="font-medium text-ink">Reviews</span>
+        <Link to={`/hotels/${s.hotel.slug}`} className="hover:text-ink">{s.hotel.name}</Link><span>›</span><span className="font-medium text-ink">Reviews</span>
       </nav>
       <div>
         <div className="eyebrow">Verified guest reviews</div>
