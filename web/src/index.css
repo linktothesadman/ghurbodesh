@@ -1,0 +1,67 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+/*
+  Design tokens. Every colour, font and radius used by the app comes from here,
+  so matching the Figma file is a change in this one place.
+*/
+@theme {
+  /* Taken from the Figma file "GhurboDesh - Hotel Approval Portal" */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-panel: #f7f8f7;      /* sidebar, cards, table heading, inputs */
+  --color-line: #e6eae7;
+  --color-line-soft: #eef0ee;
+
+  --color-ink: #1f2925;
+  --color-ink-2: #3d4842;
+  --color-muted: #68736d;
+  --color-faint: #9aa39e;
+
+  --color-brand: #176b50;
+  --color-brand-dark: #115540;
+  --color-brand-soft: #eaf3ee;
+
+  --color-neutral-soft: #eef0ee; /* pending / rejected badges */
+  --color-neutral-ink: #58645d;
+
+  --color-verified: #176b50;
+  --color-verified-soft: #eaf3ee;
+  --color-rejected: #ba3838;
+  --color-rejected-soft: #fcefef;
+  --color-pending: #a15c07;      /* warnings, stars */
+  --color-pending-soft: #fdf5e8;
+  --color-info: #2b5ea7;
+  --color-info-soft: #edf3fb;
+
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-badge: 5px;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-page text-ink font-sans antialiased; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* Shared building blocks */
+@utility card { @apply bg-surface border border-line rounded-[var(--radius-card)]; }
+@utility panel { @apply bg-panel border border-line rounded-[var(--radius-card)]; }
+@utility eyebrow { @apply text-[10px] leading-[15px] font-semibold uppercase text-brand; }
+@utility page-title { @apply text-[28px] leading-[42px] font-semibold text-ink; }
+@utility input {
+    @apply h-[42px] w-full rounded-[var(--radius-control)] border border-line bg-panel px-3 text-[13px] text-ink
+      placeholder:text-muted outline-none focus:border-brand focus:ring-4 focus:ring-brand/10;
+  }
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-[var(--radius-control)] text-[13px] font-medium
+      transition-colors disabled:opacity-50;
+  }
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
+@utility btn-secondary { @apply btn bg-surface text-ink-2 border border-line hover:bg-page; }
+@utility btn-danger { @apply btn bg-rejected text-white hover:brightness-95; }
+@utility btn-danger-outline { @apply btn bg-surface text-rejected border border-rejected/30 hover:bg-rejected-soft; }

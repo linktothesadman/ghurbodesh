@@ -1,0 +1,47 @@
+import { NavLink } from "react-router-dom";
+import Icon from "./Icon";
+import FigmaIcon from "./FigmaIcon";
+
+const FIGMA_ICONS = ["dashboard", "applications", "verified", "rejected"];
+
+// Left navigation (240px), as in the Figma "Sidebar" frame
+export default function Sidebar({ subtitle, sections, footer }) {
+  return (
+    <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r border-line bg-panel">
+      <div className="px-6 pt-7">
+        <div className="text-[23px] font-bold leading-[35px] text-brand">GhurboDesh</div>
+        <div className="mt-[3px] text-[10px] font-medium leading-[15px] text-muted">{subtitle}</div>
+      </div>
+
+      <nav className="mt-[51px] flex-1 space-y-6 overflow-y-auto px-4">
+        {sections.map((section) => (
+          <div key={section.title}>
+            <div className="px-2 pb-[13px] text-[10px] font-semibold uppercase leading-[15px] text-muted">{section.title}</div>
+            <div className="space-y-2">
+              {section.items.map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.end}
+                  className={({ isActive }) =>
+                    `flex h-11 items-center gap-3 rounded-[6px] px-3.5 text-[13px] leading-5 transition-colors ${
+                      isActive ? "bg-brand-soft font-semibold text-brand" : "font-medium text-muted hover:bg-line-soft hover:text-ink"
+                    }`}>
+                  {FIGMA_ICONS.includes(item.icon) ? <FigmaIcon name={item.icon} /> : <Icon name={item.icon} className="shrink-0" />}
+                  <span className="flex-1 whitespace-nowrap">{item.label}</span>
+                  {item.badge ? (
+                    <span className="rounded-[4px] bg-line-soft px-1.5 text-[11px] font-semibold leading-5 text-brand">{item.badge}</span>
+                  ) : null}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {footer && (
+        <div className="mx-6 border-t border-line pb-[45px] pt-[21px]">
+          <div className="text-xs font-medium leading-[18px] text-ink">{footer.title}</div>
+          <div className="mt-1 text-[11px] leading-[17px] text-muted">{footer.subtitle}</div>
+        </div>
+      )}
+    </aside>
+  );
+}
