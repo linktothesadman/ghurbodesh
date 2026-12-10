@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import Stars from "../../components/Stars";
 import CompareTray from "../../components/CompareTray";
@@ -87,6 +87,11 @@ export default function Hotels() {
                   <div className="mt-1 flex items-center gap-2 text-[13px] text-muted">
                     <Stars count={h.starRating} /> <span>·</span> <Icon name="pin" size={14} /> {h.district}
                   </div>
+                  <Link to={`/hotels/${h.slug}/reviews`} className="mt-2 inline-flex items-center gap-1 text-[13px] text-ink-2 hover:text-brand">
+                    {h.verifiedReviewCount ? (
+                      <><span className="text-pending">★</span><span className="font-semibold">{h.verifiedRating.toFixed(1)}</span><span className="text-muted">· {h.verifiedReviewCount} verified review{h.verifiedReviewCount > 1 ? "s" : ""}</span></>
+                    ) : <span className="text-muted">No verified reviews yet</span>}
+                  </Link>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {h.amenities.slice(0, 4).map((a) => <span key={a} className="rounded-full bg-page px-2.5 py-1 text-[11px] text-ink-2">{a}</span>)}
                     {h.amenities.length > 4 && <span className="px-1 py-1 text-[11px] text-muted">+{h.amenities.length - 4} more</span>}

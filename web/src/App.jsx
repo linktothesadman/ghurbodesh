@@ -2,12 +2,19 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AdminLayout from "./layouts/AdminLayout";
 import StaffLayout from "./layouts/StaffLayout";
 import PublicLayout from "./layouts/PublicLayout";
+import ManagerLayout from "./layouts/ManagerLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import HotelList from "./pages/admin/HotelList";
 import HotelDetails from "./pages/admin/HotelDetails";
 import CheckIn from "./pages/frontdesk/CheckIn";
 import Hotels from "./pages/hotels/Hotels";
 import Compare from "./pages/hotels/Compare";
+import Reviews from "./pages/hotels/Reviews";
+import MyTrips from "./pages/trips/MyTrips";
+import Payment from "./pages/trips/Payment";
+import Receipt from "./pages/trips/Receipt";
+import Souvenirs from "./pages/souvenirs/Souvenirs";
+import RoomListings from "./pages/manage/RoomListings";
 import { Empty } from "./components/States";
 
 export default function App() {
@@ -17,6 +24,16 @@ export default function App() {
         <Route index element={<Navigate to="/hotels" replace />} />
         <Route path="hotels" element={<Hotels />} />
         <Route path="compare" element={<Compare />} />
+        <Route path="hotels/:slug/reviews" element={<Reviews />} />
+        <Route path="souvenirs" element={<Souvenirs />} />
+        <Route path="trips" element={<MyTrips />} />
+        <Route path="trips/:bookingId/pay" element={<Payment />} />
+        <Route path="receipts/:txnId" element={<Receipt />} />
+      </Route>
+
+      <Route path="manage" element={<ManagerLayout />}>
+        <Route index element={<Navigate to="rooms" replace />} />
+        <Route path="rooms" element={<RoomListings />} />
       </Route>
 
       <Route path="frontdesk" element={<StaffLayout />}>

@@ -8,6 +8,10 @@ const styles = {
   checked_in: ["Checked in", "bg-verified-soft text-verified"],
   checked_out: ["Checked out", "bg-neutral-soft text-neutral-ink"],
   cancelled: ["Cancelled", "bg-rejected-soft text-rejected"],
+  paid: ["Paid", "bg-verified-soft text-verified"],
+  unpaid: ["Unpaid", "bg-pending-soft text-pending"],
+  published: ["Published", "bg-verified-soft text-verified"],
+  draft: ["Draft", "bg-neutral-soft text-neutral-ink"],
 };
 
 export default function StatusBadge({ status, className = "" }) {

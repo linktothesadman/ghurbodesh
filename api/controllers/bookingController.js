@@ -5,10 +5,13 @@ const { asyncHandler } = require("./helpers");
 
 // GET /api/bookings/mine – the signed-in traveller's trips with what they can do next (pay, review)
 exports.myBookings = asyncHandler(async (req, res) => {
-  const bookings = await Booking.find({ user: req.user._id })
-    .sort({ checkInDate: -1 })
+  const all = await Booking.find({ user: req.user._id })
+    .sort({ checkInDate: 1 })
     .populate("hotel", "name slug district address")
     .populate("room", "roomNumber");
+  // upcoming and current stays first (soonest first), then past ones (most recent first)
+  const done = (b) => ["checked_out", "cancelled"].includes(b.status);
+  const bookings = [...all.filter((b) => !done(b)), ...all.filter(done).reverse()];
   const ids = bookings.map((b) => b._id);
   const [payments, reviews] = await Promise.all([
     Payment.find({ booking: { $in: ids }, status: "success" }).select("booking transactionId invoiceNo"),

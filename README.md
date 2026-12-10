@@ -18,4 +18,15 @@ cd web && npm install && cp .env.example .env && npm run dev
 ```
 Open http://localhost:5173.
 
-More parts of the project will be added here as they are ready.
+## Features
+| Feature | Website | API |
+|---|---|---|
+| Front-Desk Check-In | `/frontdesk` | `/api/checkin`, `/api/frontdesk` |
+| Side-by-Side Hotel Comparison | `/hotels`, `/compare` | `/api/hotels` |
+| Hotel Approval Portal | `/admin` | `/api/admin` |
+| Demo Payment Gateway & Receipts | `/trips`, `/trips/:ref/pay`, `/receipts/:txn` | `/api/payment` |
+| Verified Guest Reviews | `/hotels/:slug/reviews` | `/api/hotels/:id/reviews`, `/api/reviews` |
+| Property & Room Listings | `/manage/rooms` | `/api/rooms` |
+| Local Souvenir Storefront | `/souvenirs` | `/api/souvenirs`, `/api/cart` |
+
+New modules go in the same two apps: a Mongoose model, controller and route file in `api/`, and a page in `web/src/pages/`.
