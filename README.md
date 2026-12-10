@@ -1,7 +1,7 @@
 # GhurboDesh
 
 **National Tourism Reconstruction & Smart Hospitality Network** – a tourism and hospitality platform for
-Bangladesh (CSE471, Group 04). It connects travellers, hotel staff and the Tourism Board on one system.
+Bangladesh. It connects travellers, hotel staff and the Tourism Board on one system.
 
 - **Travellers** browse verified hotels, compare up to three side by side (rates, amenities, ratings, distances to
   landmarks) and see their bookings on "My trips". They pay through a demo payment gateway (card,
