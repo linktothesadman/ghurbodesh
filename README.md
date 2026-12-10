@@ -1,6 +1,20 @@
 # GhurboDesh
 
-Main repository for the GhurboDesh project.
+**National Tourism Reconstruction & Smart Hospitality Network** – a tourism and hospitality platform for
+Bangladesh (CSE471, Group 04). It connects travellers, hotel staff and the Tourism Board on one system.
+
+- **Travellers** browse verified hotels, compare up to three side by side (rates, amenities, ratings, distances to
+  landmarks) and see their bookings on "My trips". They pay through a demo payment gateway (card,
+  bKash/Nagad/Rocket/Upay or bank) and get a receipt and printable invoice. They can also buy local crafts from the
+  souvenir storefront with their trip, and review a hotel after they check out.
+- **Hotel front desks** check guests in and out with a 6-digit confirmation code, verify ID and assign rooms.
+- **Hotel managers** create, edit, publish and remove the room listings guests see.
+- **Tourism Board admins** review hotel applications, check trade licenses, and approve or reject them with a
+  reason. Owners are notified by email and every decision is kept in an audit log.
+
+**Stack:** Node.js, Express and MongoDB (Mongoose) for the API; React, Vite and Tailwind CSS for the website.
+
+**Team:** Sadman Zahid Khan, Md Nafiul Hasan, Tirtho Biswas, Farzad Aryan Rahman.
 
 ## Structure
 
