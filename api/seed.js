@@ -1,4 +1,4 @@
-// Fills the database with sample hotels, rooms and today's bookings.  Run: npm run seed
+// Fills the database with sample hotels, rooms, bookings, payments, reviews, room listings and souvenirs.  Run: npm run seed
 require("dotenv").config();
 const mongoose = require("mongoose");
 const connectDB = require("./config/db");
@@ -6,6 +6,12 @@ const Hotel = require("./models/Hotel");
 const Room = require("./models/Room");
 const Booking = require("./models/Booking");
 const AuditLog = require("./models/AuditLog");
+const User = require("./models/User");
+const Payment = require("./models/Payment");
+const Review = require("./models/Review");
+const RoomListing = require("./models/RoomListing");
+const Souvenir = require("./models/Souvenir");
+const Cart = require("./models/Cart");
 const { dayRange } = require("./controllers/helpers");
 
 const hotels = [
@@ -110,9 +116,42 @@ const roomsFor = {
   "nilgiri-cloud-retreat": [["1", "Standard", 1]],
 };
 
+const users = [
+  { name: "Rahim Uddin", email: "rahim@example.com", phone: "01711000001", role: "traveller" },
+  { name: "Karim Hossain", email: "karim@example.com", phone: "01711000002", role: "traveller" },
+  { name: "Nusrat Jahan", email: "nusrat@example.com", phone: "01712345678", role: "traveller" },
+  { name: "Tanvir Ahmed", email: "tanvir@example.com", phone: "01898765432", role: "traveller" },
+  { name: "Farhana Rahman", email: "farhana@example.com", phone: "01555123456", role: "traveller" },
+  { name: "Rafiq Islam", email: "rafiq@example.com", phone: "01911222333", role: "traveller" },
+  { name: "Ayesha Siddiqua", email: "manager@example.com", phone: "01711000009", role: "hotel_manager" },
+];
+
+const img = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=600&q=80`;
+
+// Property & Room Listings (Farzad) – [name, type, rate, capacity, amenities, description, image, status]
+const roomListings = [
+  ["Deluxe Riverside Suite", "Suite", 8500, 3, ["Wi-Fi", "Air conditioning", "Breakfast"], "Spacious suite with a private balcony and morning breakfast.", "1590490360182-c33d57733427", "published"],
+  ["Heritage Double Room", "Double", 5200, 2, ["Wi-Fi", "Air conditioning", "Balcony"], "Classic double room with courtyard views.", "1566665797739-1674de7a421a", "published"],
+  ["Family Courtyard Room", "Family", 9800, 5, ["Wi-Fi", "Air conditioning", "Kitchenette", "Parking"], "Large family room with a kitchenette and parking.", "1582719478250-c89cae4dc85b", "draft"],
+  ["Standard Single Room", "Single", 3000, 1, ["Wi-Fi", "Air conditioning"], "Cosy room for solo travellers with fast Wi-Fi.", "1631049307264-da0ec9d70304", "published"],
+  ["Garden View Twin Room", "Twin", 4600, 2, ["Wi-Fi", "Air conditioning"], "Twin beds overlooking the garden.", "1595576508898-0ad5c879a061", "published"],
+  ["Executive Corner Suite", "Suite", 12000, 4, ["Wi-Fi", "Air conditioning", "Breakfast"], "Corner suite with a work desk and breakfast.", "1618773928121-c32242e63f39", "draft"],
+];
+
+// Local Souvenir Storefront (Farzad) – prices in BDT
+const souvenirs = [
+  ["Terracotta elephant", "Pottery", "Dhaka", 650, 20, "Clay", "Hand-moulded terracotta elephant made by Dhamrai artisans.", "1610701596007-11502861dcfa", true],
+  ["Handwoven jute basket", "Weaving", "Tangail", 850, 15, "Jute", "Golden jute storage basket woven by rural cooperatives.", "1595408076683-5d11691724c7", true],
+  ["Nakshi kantha quilt", "Textiles", "Jashore", 2400, 12, "Embroidery", "Hand-stitched cotton quilt with folk motifs.", "1584917865442-de89df76afd3", true],
+  ["Jamdani woven scarf", "Textiles", "Narayanganj", 3200, 10, "Muslin", "Fine handloom Jamdani scarf from Sonargaon.", "1606760227091-3dd870d97f1d", false],
+  ["Brass rickshaw miniature", "Crafts", "Dhaka", 1200, 18, "Metalwork", "Hand-assembled brass rickshaw keepsake.", "1513519245088-0e12902e5a38", false],
+  ["Shital Pati woven mat", "Weaving", "Sylhet", 950, 14, "Cane", "Cool murta-cane floor mat woven in Sylhet.", "1540932239986-30128078f3c5", false],
+];
+
 (async () => {
   await connectDB();
-  await Promise.all([Hotel.deleteMany(), Room.deleteMany(), Booking.deleteMany(), AuditLog.deleteMany()]);
+  await Promise.all([Hotel, Room, Booking, AuditLog, User, Payment, Review, RoomListing, Souvenir, Cart].map((M) => M.deleteMany()));
+  const people = Object.fromEntries((await User.insertMany(users)).map((u) => [u.name, u]));
 
   const created = await Hotel.insertMany(hotels);
   const apps = await Hotel.insertMany(applications, { timestamps: false });
@@ -135,16 +174,58 @@ const roomsFor = {
   const day = 24 * 60 * 60 * 1000;
   const inani = bySlug["inani-shore-resort"];
   await Booking.insertMany([
-    { bookingRef: "GD-7Q2K9A", confirmationCode: "482917", hotel: inani._id, guestName: "Nusrat Jahan", phone: "01712345678", roomType: "Deluxe", guests: 2,
+    { bookingRef: "GD-7Q2K9A", confirmationCode: "482917", hotel: inani._id, user: people["Nusrat Jahan"]._id, guestName: "Nusrat Jahan", phone: "01712345678", roomType: "Deluxe", guests: 2,
       checkInDate: today, checkOutDate: new Date(today.getTime() + 2 * day), totalAmount: 19000 },
-    { bookingRef: "GD-M4XP2R", confirmationCode: "731045", hotel: inani._id, guestName: "Tanvir Ahmed", phone: "01898765432", roomType: "Suite", guests: 3,
+    { bookingRef: "GD-M4XP2R", confirmationCode: "731045", hotel: inani._id, user: people["Tanvir Ahmed"]._id, guestName: "Tanvir Ahmed", phone: "01898765432", roomType: "Suite", guests: 3,
       checkInDate: today, checkOutDate: new Date(today.getTime() + 3 * day), totalAmount: 48000 },
-    { bookingRef: "GD-H8TC5W", confirmationCode: "905362", hotel: inani._id, guestName: "Farhana Rahman", phone: "01555123456", roomType: "Deluxe", guests: 1,
+    { bookingRef: "GD-H8TC5W", confirmationCode: "905362", hotel: inani._id, user: people["Farhana Rahman"]._id, guestName: "Farhana Rahman", phone: "01555123456", roomType: "Deluxe", guests: 1,
       checkInDate: new Date(today.getTime() + 5 * day), checkOutDate: new Date(today.getTime() + 7 * day), totalAmount: 19000 },
-    { bookingRef: "GD-K3NV7D", confirmationCode: "264810", hotel: bySlug["kolatoli-bay-hotel"]._id, guestName: "Rafiq Islam", phone: "01911222333", roomType: "Standard", guests: 2,
+    { bookingRef: "GD-K3NV7D", confirmationCode: "264810", hotel: bySlug["kolatoli-bay-hotel"]._id, user: people["Rafiq Islam"]._id, guestName: "Rafiq Islam", phone: "01911222333", roomType: "Standard", guests: 2,
       checkInDate: today, checkOutDate: new Date(today.getTime() + 1 * day), totalAmount: 4500 },
   ]);
 
-  console.log(`Seeded ${created.length} hotels, ${apps.length} hotel applications, rooms and 4 bookings`);
+  // Payment & review demo trips (Nafiul) for Rahim Uddin and other guests at Inani Shore Resort
+  const at = (days) => new Date(today.getTime() + days * day);
+  const rahim = people["Rahim Uddin"];
+  const trip = (bookingRef, confirmationCode, user, roomType, guests, from, nights, rate, extra = {}) => ({
+    bookingRef, confirmationCode, user: user._id, hotel: inani._id, guestName: user.name, phone: user.phone, roomType, guests,
+    checkInDate: at(from), checkOutDate: at(from + nights), totalAmount: rate * nights, ...extra,
+  });
+  const past = (from, nights) => ({ status: "checked_out", paymentStatus: "paid", paidAt: at(from - 10), checkedInAt: at(from), checkedOutAt: at(from + nights) });
+  const trips = await Booking.insertMany([
+    trip("GD-PAY001", "482913", rahim, "Deluxe", 2, 2, 3, 9500),
+    trip("GD-PAY002", "739104", rahim, "Suite", 2, 15, 2, 16000),
+    trip("GD-REV003", "115577", rahim, "Deluxe", 2, -45, 3, 9500, past(-45, 3)),
+    trip("GD-REV004", "660214", rahim, "Deluxe", 1, 26, 2, 9500, { paymentStatus: "paid", paidAt: at(-3) }),
+    trip("GD-REV005", "300111", people["Karim Hossain"], "Deluxe", 2, -70, 3, 9500, past(-70, 3)),
+    trip("GD-REV006", "300222", people["Nusrat Jahan"], "Deluxe", 2, -66, 3, 9500, past(-66, 3)),
+    trip("GD-REV007", "300333", people["Tanvir Ahmed"], "Suite", 2, -62, 2, 16000, past(-62, 2)),
+  ]);
+  let invoice = 100001;
+  for (const b of trips.filter((t) => t.paymentStatus === "paid")) {
+    await Payment.create({
+      transactionId: `TXN${b.bookingRef.slice(3)}0000`, invoiceNo: `INV-${invoice++}`, booking: b._id, user: b.user, method: "card",
+      paymentReference: "Card ending 4242", amount: b.totalAmount, status: "success", createdAt: b.paidAt,
+      items: [{ description: `${b.roomType} – ${inani.name}`, qty: b.nights, rate: b.totalAmount / b.nights, amount: b.totalAmount }],
+    });
+  }
+  const reviewed = [["GD-REV005", 5, "Very neat and clean, and the staff were friendly.", -55], ["GD-REV006", 4, "Lovely sea view and tasty breakfast.", -56], ["GD-REV007", 5, "Great location, will visit again.", -57]];
+  for (const [ref, rating, comment, when] of reviewed) {
+    const b = trips.find((t) => t.bookingRef === ref);
+    await Review.create({ booking: b._id, hotel: inani._id, user: b.user, rating, comment, createdAt: at(when) });
+  }
+  await Review.refreshHotelRating(inani._id);
+
+  // Room listings and souvenirs (Farzad)
+  await RoomListing.insertMany(roomListings.map(([roomName, roomType, baseRate, guestCapacity, amenities, description, image, status]) => ({
+    hotel: inani._id, roomName, roomType, baseRate, guestCapacity, amenities, description, imageUrl: img(image), status,
+  })));
+  const crafts = await Souvenir.insertMany(souvenirs.map(([name, category, district, price, stock, tag, description, image, isFeatured]) => ({
+    name, category, district, price, stock, tag, description, imageUrl: img(image), isFeatured,
+  })));
+  await Cart.create({ user: rahim._id, items: [{ product: crafts[0]._id, quantity: 1 }, { product: crafts[1]._id, quantity: 1 }] });
+
+  console.log(`Seeded ${created.length} hotels, ${apps.length} hotel applications, ${users.length} users, ${4 + trips.length} bookings, ` +
+    `${reviewed.length} reviews, ${roomListings.length} room listings and ${souvenirs.length} souvenirs`);
   await mongoose.disconnect();
 })().catch((e) => { console.error(e); process.exit(1); });

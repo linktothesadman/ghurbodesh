@@ -16,6 +16,17 @@ app.use("/api/hotels", require("./routes/hotelRoutes"));
 // Hotel Approval Portal (Tourism Board admins)
 app.use("/api/admin", require("./routes/adminRoutes"));
 
+// Demo Payment Gateway & Receipts, Verified Guest Reviews
+app.use("/api/payment", require("./routes/paymentRoutes"));
+app.use("/api/bookings", require("./routes/bookingRoutes"));
+app.use("/api/reviews", require("./routes/reviewRoutes"));
+// Property & Room Listings, Local Souvenir Storefront
+app.use("/api/rooms", require("./routes/roomListingRoutes"));
+app.use("/api/souvenirs", require("./routes/souvenirRoutes"));
+app.use("/api/cart", require("./routes/cartRoutes"));
+// Demo accounts (until login is added)
+app.use("/api/users", require("./routes/userRoutes"));
+
 app.get("/", (req, res) => res.json({ app: "GhurboDesh API", status: "running" }));
 
 app.use(notFound);

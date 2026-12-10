@@ -18,6 +18,8 @@ const hotelSchema = new mongoose.Schema(
     starRating: { type: Number, min: 1, max: 5, required: true },
     guestRating: { type: Number, min: 0, max: 10, default: 0 },
     reviewCount: { type: Number, default: 0 },
+    verifiedRating: { type: Number, min: 0, max: 5, default: 0 }, // average of verified guest reviews (1-5)
+    verifiedReviewCount: { type: Number, default: 0 },
     amenities: [{ type: String }],
     roomTypes: {
       type: [roomTypeSchema],

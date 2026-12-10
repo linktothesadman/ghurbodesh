@@ -5,6 +5,7 @@ const bookingSchema = new mongoose.Schema(
     bookingRef: { type: String, required: true, unique: true, uppercase: true }, // e.g. GD-7Q2K9A
     confirmationCode: { type: String, required: true, unique: true, match: /^\d{6}$/ }, // 6-digit code given to the guest
     hotel: { type: mongoose.Schema.Types.ObjectId, ref: "Hotel", required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true }, // traveller who booked (empty for walk-ins)
     guestName: { type: String, required: true, trim: true },
     phone: { type: String, required: true },
     roomType: { type: String, required: true },
@@ -21,10 +22,24 @@ const bookingSchema = new mongoose.Schema(
     room: { type: mongoose.Schema.Types.ObjectId, ref: "Room" },
     checkedInAt: Date,
     checkedOutAt: Date,
-    totalAmount: Number,
+    totalAmount: Number, // room charges (BDT)
+
+    // Payment (demo gateway). Souvenirs from the guest's bag are added to the bill when they pay.
+    paymentStatus: { type: String, enum: ["unpaid", "paid"], default: "unpaid" },
+    paidAt: Date,
+    souvenirs: [{ _id: false, product: { type: mongoose.Schema.Types.ObjectId, ref: "Souvenir" }, name: String, quantity: Number, price: Number }],
+    souvenirTotal: { type: Number, default: 0 },
   },
   { timestamps: true, versionKey: false }
 );
+
+bookingSchema.virtual("nights").get(function () {
+  return Math.max(1, Math.round((this.checkOutDate - this.checkInDate) / (24 * 60 * 60 * 1000)));
+});
+bookingSchema.virtual("amountDue").get(function () {
+  return (this.totalAmount || 0) + (this.souvenirTotal || 0);
+});
+bookingSchema.set("toJSON", { virtuals: true, transform: (doc, ret) => { delete ret.id; return ret; } });
 
 // Random 6-digit code that is not already used by another booking
 bookingSchema.statics.generateConfirmationCode = async function () {

@@ -16,7 +16,7 @@ exports.listHotels = asyncHandler(async (req, res) => {
   if (maxPrice) filter["roomTypes.pricePerNight"] = { $lte: Number(maxPrice) };
   if (amenity) filter.amenities = { $all: amenity.split(",").map((a) => a.trim()) };
 
-  let hotels = await Hotel.find(filter).select("name slug district starRating guestRating reviewCount roomTypes amenities distanceFromCenterKm location landmarks images approvalStatus");
+  let hotels = await Hotel.find(filter).select("name slug district starRating guestRating reviewCount verifiedRating verifiedReviewCount roomTypes amenities distanceFromCenterKm location landmarks images approvalStatus");
 
   const sorters = {
     price: (a, b) => startingPrice(a) - startingPrice(b),
