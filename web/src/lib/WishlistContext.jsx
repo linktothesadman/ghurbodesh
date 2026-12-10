@@ -21,13 +21,14 @@ export function WishlistProvider({ children }) {
   }, []);
 
   const reload = useCallback(() => {
+    if (!userId) { apply(EMPTY); setLoading(false); return Promise.resolve(); }
     setLoading(true);
     return api("/api/wishlist")
       .then((d) => { apply(d.wishlist); setError(null); })
       .catch((err) => { apply(EMPTY); setError(err); })
       .finally(() => setLoading(false));
-  }, [apply]);
-  useEffect(() => { reload(); }, [userId, reload]);
+  }, [apply, userId]);
+  useEffect(() => { reload(); }, [reload]);
 
   const isSaved = (type, id) => saved.has(keyOf(type, id));
 

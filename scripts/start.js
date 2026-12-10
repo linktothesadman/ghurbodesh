@@ -131,6 +131,9 @@ process.on("SIGTERM", () => stopAll(0));
    Website:     http://localhost:${webPort}/demo   (opens by itself)
    API:         http://127.0.0.1:${apiPort}
 
+   Sign in:     pick a demo account on the login page
+                (all use the password demo1234)
+
    Keep this window open during the demo.
    Press Ctrl+C here to stop. The demo data resets each start.
   ==========================================================

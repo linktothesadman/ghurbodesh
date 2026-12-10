@@ -1,7 +1,8 @@
 import FigmaIcon from "./FigmaIcon";
+import UserMenu from "./UserMenu";
 
 // Top bar (88px): section title, optional search, signed-in person
-export default function Header({ title, search, user }) {
+export default function Header({ title, search }) {
   return (
     <header className="sticky top-0 z-10 flex h-[88px] items-center border-b border-line bg-surface px-8">
       <h1 className="text-base font-semibold leading-6 text-ink">{title}</h1>
@@ -13,15 +14,9 @@ export default function Header({ title, search, user }) {
             onChange={(e) => search.onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search.onSubmit?.()} />
         </label>
       )}
-      {user && (
-        <div className="flex h-10 items-center gap-6 border-l border-line pl-6">
-          <div className="w-[165px]">
-            <div className="text-[13px] font-semibold leading-5 text-ink">{user.name}</div>
-            <div className="text-[11px] leading-[17px] text-muted">{user.role}</div>
-          </div>
-          <FigmaIcon name="chevron" className="text-muted" />
-        </div>
-      )}
+      <div className="flex h-10 items-center border-l border-line pl-6">
+        <UserMenu />
+      </div>
     </header>
   );
 }

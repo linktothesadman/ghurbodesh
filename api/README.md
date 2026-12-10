@@ -1,6 +1,7 @@
 # GhurboDesh API (CSE471 Assignment 03)
 
 Express.js + MongoDB backend for GhurboDesh. Features so far:
+- **Sign-in and roles** (`/api/auth`): bcrypt-hashed passwords, JWT tokens, and role checks on every protected route
 - **Feature 01: Front-Desk Check-In** (`/api/checkin` by 6-digit confirmation code, plus `/api/frontdesk` tools)
 - **Feature 02: Side-by-Side Hotel Comparison** (`/api/hotels`)
 - **Hotel Approval Portal** (`/api/admin`): Tourism Board admins approve or reject hotel applications
@@ -32,7 +33,8 @@ MongoDB service, use an Atlas connection string in `MONGO_URI`, or use `npm run 
 ## Postman
 Import `GhurboDesh.postman_collection.json`, then edit the collection variable `baseUrl` to `http://127.0.0.1:<PORT>`.
 
-Run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, 5.1 → 5.17, then 6.1 → 6.9). Check-in, check-out and delete change data,
+Run **"Sign in (run first)"** first: it signs in each demo account and saves their tokens, which the other
+folders use. Then run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, 5.1 → 5.17, then 6.1 → 6.9). Check-in, check-out and delete change data,
 so if you need to retake a screenshot, run `npm run seed` again to reset everything.
 
 Seeded bookings (ref / 6-digit confirmation code):
@@ -44,7 +46,7 @@ Seeded bookings (ref / 6-digit confirmation code):
 | `GD-K3NV7D` | `264810` | Kolatoli Bay, Standard, arrives today |
 | `GD-H8TC5W` | `905362` | 5 days ahead, check-in is refused as "too early" |
 
-Trips for the payment and review demo (signed in as Rahim Uddin, `X-User-Id: rahim@example.com`):
+Trips for the payment and review demo (signed in as Rahim Uddin, `rahim@example.com`):
 
 | Ref | Code | Notes |
 |---|---|---|
@@ -84,12 +86,31 @@ and the owner gets an email. Emails use the SMTP settings in `.env` (`SMTP_HOST`
 `SMTP_PASS`, `MAIL_FROM`), or a free Ethereal test inbox when none are set; the preview link is printed in the
 server log. A failed email never blocks the decision.
 
-Until login is added, the admin's name for the audit log is read from an `X-Admin-Name` request header.
+The signed-in admin is recorded as the reviewer in the audit log.
 
-### Signed-in user
-Until login is added, endpoints that act for a traveller read who they are from the `X-User-Id` header:
-a user's `_id` or email, e.g. `X-User-Id: rahim@example.com`. `?user_id=` works too (used for the invoice link).
-`GET /api/users` lists the demo accounts.
+### Sign-in and roles
+| # | Method | Endpoint |
+|---|---|---|
+| 0.1 | POST | /api/auth/login `{ email, password }` → `{ token, user }` |
+| 0.2 | POST | /api/auth/register `{ name, email, password (8+ characters), phone? }` (new travellers) |
+| 0.3 | GET | /api/auth/me |
+
+Send the token as `Authorization: Bearer <token>` (`?token=` also works, used for the printable invoice link).
+Passwords are stored as bcrypt hashes. Tokens are signed with `JWT_SECRET` from `.env` and last `JWT_EXPIRES_IN`
+(default 8h); without a secret, a random one is made each time the API starts, so everyone signs in again.
+
+Demo accounts (password `demo1234` for all):
+
+| Role | Email | Can use |
+|---|---|---|
+| Traveller | rahim@example.com (also karim@, nusrat@, tanvir@, farhana@, rafiq@example.com) | bookings, payments, reviews, bag, wishlist |
+| Front desk | frontdesk@ghurbodesh.com | `/api/checkin`, `/api/frontdesk` |
+| Hotel manager | manager@ghurbodesh.com | front desk, plus creating and editing room listings |
+| Merchant | merchant@ghurbodesh.com | creating and editing souvenirs |
+| Tourism Board admin | admin@ghurbodesh.com | everything, including `/api/admin`, hotel edits and `/api/users` |
+
+Browsing (hotels, comparison, rooms, souvenirs, heritage sites, reviews) needs no token. Without a token protected
+routes answer 401; with a role that is not allowed, 403.
 
 ### Payments, reviews, bookings
 | # | Method | Endpoint |
@@ -131,21 +152,21 @@ These are also in the Postman collection (folders "Property & Room Listings" and
 | 5.10 | GET | /api/souvenirs?search=&district=&category=&sort=featured\|price_asc\|price_desc\|newest |
 | 5.11 | GET | /api/souvenirs/:id |
 | 5.12 | PUT | /api/souvenirs/:id |
-| 5.13 | GET | /api/cart (the bag of the user in `X-User-Id`) |
+| 5.13 | GET | /api/cart (the signed-in traveller's bag) |
 | 5.14 | POST | /api/cart/items `{ productId, quantity? }` |
 | 5.15 | PATCH | /api/cart/items/:productId `{ quantity }` |
 | 5.16 | DELETE | /api/cart/items/:productId |
 | 5.17 | DELETE | /api/souvenirs/:id |
 
 `hotel` is a hotel's id or slug. Creating a room or souvenir saves its id in the collection's `roomId` / `productId`
-variable for the requests after it, and the bag requests use the `userId` variable (`rahim@example.com`).
+variable for the requests after it, and the bag requests use the traveller's token.
 
 Room types: Suite, Double, Family, Single, Twin. Amenities: Wi-Fi, Air conditioning, Breakfast, Parking, Balcony,
 Kitchenette. Souvenir categories: Pottery, Weaving, Textiles, Crafts. Prices are in BDT.
 
 ### Wishlist & Destination Planner
 Also in the Postman collection (folder "Wishlist & Destination Planner"). The wishlist requests act as the user in
-`X-User-Id`; Rahim Uddin starts with Inani Shore Resort, Ramu Buddhist Temples and Lalbagh Fort saved.
+signed-in traveller; Rahim Uddin starts with Inani Shore Resort, Ramu Buddhist Temples and Lalbagh Fort saved.
 
 | # | Method | Endpoint |
 |---|---|---|

@@ -13,7 +13,9 @@ Bangladesh. It connects travellers, hotel staff and the Tourism Board on one sys
 - **Tourism Board admins** review hotel applications, check trade licenses, and approve or reject them with a
   reason. Owners are notified by email and every decision is kept in an audit log.
 
-**Stack:** Node.js, Express and MongoDB (Mongoose) for the API; React, Vite and Tailwind CSS for the website.
+Everyone signs in with their own account and sees only what their role allows.
+
+**Stack:** Node.js, Express and MongoDB (Mongoose) for the API, with bcrypt passwords and JWT sign-in; React, Vite and Tailwind CSS for the website.
 
 **Team:** 
 Group 4
@@ -44,9 +46,18 @@ Clone it into a normal folder such as `C:\projects` rather than OneDrive or Desk
 1. downloads the latest version from GitHub (`git pull`),
 2. installs or updates the packages when they changed,
 3. starts the API on a temporary database filled with the demo data,
-4. starts the website and opens **http://localhost:5173/demo**, the demo guide with a link to every screen.
+4. starts the website and opens **http://localhost:5173/demo**, the demo guide with the demo accounts and a link to every screen.
 
 **Mac / Linux, or Windows without the .bat:** `git pull`, then `npm run demo` in the `ghurbodesh` folder.
+
+**Signing in:** every demo account uses the password `demo1234`, and the login page has one-click buttons:
+
+| Role | Email |
+|---|---|
+| Traveller | rahim@example.com |
+| Front desk | frontdesk@ghurbodesh.com |
+| Hotel manager | manager@ghurbodesh.com |
+| Tourism Board admin | admin@ghurbodesh.com |
 
 Keep the window open while presenting and press **Ctrl+C** to stop. The demo data resets every time it starts.
 The first start downloads MongoDB (about 80 MB) and the packages, so do it once before the presentation.
@@ -75,6 +86,7 @@ and `npm start`.
 ## Features
 | Feature | Website | API |
 |---|---|---|
+| Sign-in and roles | `/login`, `/register` | `/api/auth` |
 | Front-Desk Check-In | `/frontdesk` | `/api/checkin`, `/api/frontdesk` |
 | Side-by-Side Hotel Comparison | `/hotels`, `/compare` | `/api/hotels` |
 | Hotel Approval Portal | `/admin` | `/api/admin` |

@@ -16,6 +16,8 @@ const HeritageSite = require("./models/HeritageSite");
 const Wishlist = require("./models/Wishlist");
 const { dayRange } = require("./controllers/helpers");
 
+const ADMIN_NAME = "Shahana Parvin"; // Tourism Board admin account
+
 const hotels = [
   {
     name: "Inani Shore Resort", slug: "inani-shore-resort", district: "Cox's Bazar",
@@ -106,7 +108,7 @@ const applications = [
   approvalStatus,
   createdAt: new Date(`2026-11-${String(submitted).padStart(2, "0")}T10:00:00+06:00`),
   reviewedAt: decided ? new Date(`2026-11-${String(decided).padStart(2, "0")}T15:00:00+06:00`) : undefined,
-  reviewedBy: decided ? "Nusrat Jahan" : undefined,
+  reviewedBy: decided ? ADMIN_NAME : undefined,
   rejectionReason,
 }));
 
@@ -118,6 +120,8 @@ const roomsFor = {
   "nilgiri-cloud-retreat": [["1", "Standard", 1]],
 };
 
+// Every demo account uses the same password so the demo is easy to run
+const DEMO_PASSWORD = "demo1234";
 const users = [
   { name: "Rahim Uddin", email: "rahim@example.com", phone: "01711000001", role: "traveller" },
   { name: "Karim Hossain", email: "karim@example.com", phone: "01711000002", role: "traveller" },
@@ -125,7 +129,10 @@ const users = [
   { name: "Tanvir Ahmed", email: "tanvir@example.com", phone: "01898765432", role: "traveller" },
   { name: "Farhana Rahman", email: "farhana@example.com", phone: "01555123456", role: "traveller" },
   { name: "Rafiq Islam", email: "rafiq@example.com", phone: "01911222333", role: "traveller" },
-  { name: "Ayesha Siddiqua", email: "manager@example.com", phone: "01711000009", role: "hotel_manager" },
+  { name: "Ayesha Siddiqua", email: "manager@ghurbodesh.com", phone: "01711000009", role: "hotel_manager" },
+  { name: "Kamal Uddin", email: "frontdesk@ghurbodesh.com", phone: "01711000010", role: "frontdesk" },
+  { name: "Rupa Akter", email: "merchant@ghurbodesh.com", phone: "01711000011", role: "merchant" },
+  { name: ADMIN_NAME, email: "admin@ghurbodesh.com", phone: "01711000012", role: "admin" },
 ];
 
 const img = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=600&q=80`;
@@ -166,7 +173,8 @@ const heritageSites = [
 (async () => {
   await connectDB();
   await Promise.all([Hotel, Room, Booking, AuditLog, User, Payment, Review, RoomListing, Souvenir, Cart, HeritageSite, Wishlist].map((M) => M.deleteMany()));
-  const people = Object.fromEntries((await User.insertMany(users)).map((u) => [u.name, u]));
+  const accounts = await Promise.all(users.map(async (u) => { const user = new User(u); await user.setPassword(DEMO_PASSWORD); return user; }));
+  const people = Object.fromEntries((await User.insertMany(accounts)).map((u) => [u.name, u]));
 
   const created = await Hotel.insertMany(hotels);
   const apps = await Hotel.insertMany(applications, { timestamps: false });
@@ -253,5 +261,6 @@ const heritageSites = [
 
   console.log(`Seeded ${created.length} hotels, ${apps.length} hotel applications, ${users.length} users, ${4 + trips.length} bookings, ` +
     `${reviewed.length} reviews, ${roomListings.length} room listings, ${souvenirs.length} souvenirs and ${sites.length} heritage sites`);
+  console.log(`Demo accounts (password ${DEMO_PASSWORD}): ${users.filter((u) => u.role !== "traveller" || u.email === "rahim@example.com").map((u) => u.email).join(", ")}`);
   await mongoose.disconnect();
 })().catch((e) => { console.error(e); process.exit(1); });

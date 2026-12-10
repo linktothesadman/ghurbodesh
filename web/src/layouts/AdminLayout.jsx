@@ -3,13 +3,15 @@ import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import { useApi } from "../lib/useApi";
-import { ADMIN_NAME } from "../lib/api";
+import { useSession } from "../lib/SessionContext";
+import { otherTools } from "./otherTools";
 
 // Shell for the Hotel Approval Portal: sidebar + header + page body
 export default function AdminLayout() {
   const navigate = useNavigate();
   const stats = useApi("/api/admin/stats");
   const [query, setQuery] = useState("");
+  const { user } = useSession();
 
   const sections = [
     {
@@ -25,10 +27,10 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-full">
-      <Sidebar subtitle="HOTEL APPROVAL PORTAL" sections={sections}
+      <Sidebar subtitle="HOTEL APPROVAL PORTAL" sections={[...sections, ...otherTools(user?.role, "admin")]}
         footer={{ title: "GhurboDesh Admin", subtitle: "Hotel partner management" }} />
       <div className="pl-60">
-        <Header title="Hotel Approval Portal" user={{ name: ADMIN_NAME, role: "Administrator" }}
+        <Header title="Hotel Approval Portal"
           search={{
             placeholder: "Search hotels or applications",
             value: query,

@@ -3,18 +3,24 @@ const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
+const { requireRole } = require("./middleware/currentUser");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Feature 01: Front-Desk Check-In
-app.use("/api/frontdesk", require("./routes/frontdeskRoutes"));
-app.use("/api/checkin", require("./routes/checkinRoutes")); // check-in by 6-digit confirmation code
+// Sign in and register (JWT)
+app.use("/api/auth", require("./routes/authRoutes"));
+
+const STAFF = ["frontdesk", "hotel_manager", "admin"];
+
+// Feature 01: Front-Desk Check-In (hotel staff)
+app.use("/api/frontdesk", requireRole(...STAFF), require("./routes/frontdeskRoutes"));
+app.use("/api/checkin", requireRole(...STAFF), require("./routes/checkinRoutes")); // check-in by 6-digit confirmation code
 // Feature 02: Side-by-Side Hotel Comparison
 app.use("/api/hotels", require("./routes/hotelRoutes"));
 // Hotel Approval Portal (Tourism Board admins)
-app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/admin", requireRole("admin"), require("./routes/adminRoutes"));
 
 // Demo Payment Gateway & Receipts, Verified Guest Reviews
 app.use("/api/payment", require("./routes/paymentRoutes"));
@@ -27,8 +33,8 @@ app.use("/api/cart", require("./routes/cartRoutes"));
 // Wishlist & Destination Planner
 app.use("/api/sites", require("./routes/siteRoutes"));
 app.use("/api/wishlist", require("./routes/wishlistRoutes"));
-// Demo accounts (until login is added)
-app.use("/api/users", require("./routes/userRoutes"));
+// Accounts (admins only)
+app.use("/api/users", requireRole("admin"), require("./routes/userRoutes"));
 
 app.get("/", (req, res) => res.json({ app: "GhurboDesh API", status: "running" }));
 

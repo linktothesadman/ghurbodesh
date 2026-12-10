@@ -32,7 +32,8 @@ To run everything in one step use `npm run demo` in the project folder (see the 
 | `/manage/rooms` | Hotel manager: add, edit, publish and delete room listings | Property & Room Listings |
 | `/explore` | Verified hotels and heritage sites with wishlist hearts | Wishlist & Destination Planner |
 | `/wishlist` | Saved places grouped by district, filter by hotels or sites | Wishlist & Destination Planner |
-| `/demo` | Demo guide: every screen with the demo data to use | – |
+| `/login`, `/register` | Sign in (with one-click demo accounts) and new traveller accounts | Sign-in and roles |
+| `/demo` | Demo guide: demo accounts, every screen and the data to use | – |
 
 ## Structure
 ```
@@ -48,5 +49,7 @@ The look follows the Figma file "GhurboDesh - Hotel Approval Portal". All colour
 live in the `@theme` block in `src/index.css`; change them there to restyle the whole app.
 Icons and sample photos exported from Figma are in `public/figma/`.
 
-Login is not built yet. Traveller pages act as the demo account picked in the top bar (sent to the API in the
-`X-User-Id` header, see `src/lib/api.js`); the admin and manager names in the staff headers are placeholders.
+Everyone signs in at `/login` (or creates a traveller account at `/register`). The token is kept in localStorage and
+sent as `Authorization: Bearer …` (see `src/lib/api.js` and `src/lib/SessionContext.jsx`). Pages check the role
+with `RequireAuth`: the admin portal is for admins, room listings for hotel managers, the front desk for front-desk
+staff and managers, and the traveller pages for any signed-in account. `/demo`, `/login` and `/register` are open.

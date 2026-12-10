@@ -1,10 +1,11 @@
-import { Link } from "react-router-dom";
-import { useSession } from "../lib/SessionContext";
+import { Link, useNavigate } from "react-router-dom";
+import { homeFor, ROLE_LABELS, useSession } from "../lib/SessionContext";
+import DemoAccounts, { DEMO_PASSWORD } from "./auth/DemoAccounts";
 
 // One page that links to every screen, with the demo data each one needs
 const SECTIONS = [
   {
-    title: "Travellers",
+    title: "Travellers (sign in as Rahim Uddin)",
     screens: [
       ["Verified hotels", "/hotels", "Filter by district, stars and price. Tap the heart to save, “Compare” to pick up to 3."],
       ["Hotel page", "/hotels/inani-shore-resort", "Rooms, verified reviews, amenities and nearby landmarks."],
@@ -19,14 +20,14 @@ const SECTIONS = [
     ],
   },
   {
-    title: "Hotel staff",
+    title: "Hotel staff (front desk or hotel manager account)",
     screens: [
       ["Front-desk check-in", "/frontdesk", "Enter code 482913 (GD-PAY001, arrives today). Pay for it first to see “Paid online”."],
       ["Room listings (hotel manager)", "/manage/rooms", "Create, edit, publish and delete rooms. Published rooms set the prices travellers see."],
     ],
   },
   {
-    title: "Tourism Board admin",
+    title: "Tourism Board (admin account)",
     screens: [
       ["Dashboard", "/admin", "Counts of pending, verified and rejected hotels."],
       ["Pending applications", "/admin/applications", "Open one, check the trade license, approve or reject with a reason."],
@@ -39,26 +40,36 @@ const SECTIONS = [
 ];
 
 const FLOW = [
-  "Admin approves Hotel Shanti Nibash → it shows on Hotels and Explore.",
-  "Hotel manager publishes a room → its price shows on the hotel page and in Compare.",
-  "Traveller (Rahim Uddin) saves places on Explore → Wishlist groups them by district.",
+  "Sign in as the admin: approve Hotel Shanti Nibash → it shows on Hotels and Explore.",
+  "Sign in as the hotel manager: publish a room → its price shows on the hotel page and in Compare.",
+  "Sign in as Rahim Uddin: save places on Explore → Wishlist groups them by district.",
   "Traveller adds souvenirs, then pays for GD-PAY001 → receipt and invoice.",
-  "Front desk enters 482913 → sees “Paid online” and the souvenirs, checks the guest in and out.",
+  "Sign in as the front desk: enter 482913 → sees “Paid online” and the souvenirs, checks the guest in and out.",
   "Traveller reviews the stay from My trips → the verified rating updates on the hotel page and Compare.",
 ];
 
 export default function DemoGuide() {
-  const { user } = useSession();
+  const { user, login, signOut } = useSession();
+  const navigate = useNavigate();
+  const switchTo = async (a) => { signOut(); navigate(homeFor(await login(a.email, DEMO_PASSWORD))); };
   return (
     <div className="space-y-8">
       <div>
         <div className="eyebrow">CSE471 · Group 4</div>
         <h1 className="page-title mt-1">Demo guide</h1>
         <p className="mt-1 max-w-3xl text-[15px] text-muted">
-          Every screen in GhurboDesh. Traveller pages act as the person picked at the top right
-          ({user?.name || "Rahim Uddin"} now; Rahim Uddin has the demo trips). The demo data resets each time the app is restarted.
+          Every screen in GhurboDesh. Each role has its own account (password <code className="font-mono text-ink">{DEMO_PASSWORD}</code>);
+          a page opened without the right account asks you to sign in. The demo data resets each time the app is restarted.
         </p>
       </div>
+
+      <section className="card p-5">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold text-ink">Demo accounts</h2>
+          <span className="text-[13px] text-muted">{user ? <>Signed in as <b className="text-ink">{user.name}</b> ({ROLE_LABELS[user.role]}). Pick another to switch.</> : "Not signed in. Pick an account to sign in."}</span>
+        </div>
+        <DemoAccounts onPick={switchTo} />
+      </section>
 
       <section className="card p-5">
         <h2 className="text-lg font-semibold text-ink">Suggested walkthrough</h2>

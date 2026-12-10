@@ -7,8 +7,8 @@ const STATUSES = ["pending", "approved", "rejected"];
 const LIST_FIELDS = "name slug district address applicationId owner approvalStatus createdAt reviewedAt rejectionReason starRating";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// Until login is added, the reviewer's name comes from a header (falls back to a generic label)
-const reviewerName = (req) => String(req.get("x-admin-name") || "Tourism Board Admin").slice(0, 80);
+// The signed-in admin is recorded as the reviewer
+const reviewerName = (req) => req.user?.name || "Tourism Board Admin";
 
 // GET /api/admin/stats
 // Numbers for the dashboard cards

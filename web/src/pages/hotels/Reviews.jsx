@@ -27,7 +27,7 @@ export default function Reviews() {
 
   const summary = useApi(`/api/hotels/${slug}/rating-summary`);
   const list = useApi(`/api/hotels/${slug}/reviews${qs({ page, limit: PER_PAGE })}`);
-  const eligibility = useApi(bookingRef ? `/api/bookings/${bookingRef}/review-eligibility?u=${encodeURIComponent(userId)}` : null);
+  const eligibility = useApi(bookingRef ? `/api/bookings/${bookingRef}/review-eligibility?u=${userId}` : null);
   const [open, setOpen] = useState(false);
   const [thanks, setThanks] = useState(false);
 

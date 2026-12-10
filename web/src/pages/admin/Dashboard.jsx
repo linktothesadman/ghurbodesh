@@ -1,6 +1,6 @@
 import { Link, useOutletContext } from "react-router-dom";
 import { useApi } from "../../lib/useApi";
-import { ADMIN_NAME } from "../../lib/api";
+import { useSession } from "../../lib/SessionContext";
 import { formatLongDate } from "../../lib/format";
 import { Loading, ErrorNote, Empty } from "../../components/States";
 import HotelTable from "./HotelTable";
@@ -14,6 +14,7 @@ const cards = [
 ];
 
 export default function Dashboard() {
+  const { user } = useSession();
   const { stats } = useOutletContext();
   const recent = useApi("/api/admin/hotels?status=all&limit=6");
 
@@ -23,7 +24,7 @@ export default function Dashboard() {
         <div>
           <div className="eyebrow">Overview</div>
           <h2 className="page-title mt-[9px]">Dashboard</h2>
-          <p className="mt-1.5 text-sm leading-[21px] text-muted">Welcome back, {ADMIN_NAME.split(" ")[0]}. Here’s your hotel application overview.</p>
+          <p className="mt-1.5 text-sm leading-[21px] text-muted">Welcome back, {user?.name.split(" ")[0]}. Here’s your hotel application overview.</p>
         </div>
         <div className="mt-[43px] text-xs leading-[18px] text-muted">{formatLongDate(new Date())}</div>
       </div>

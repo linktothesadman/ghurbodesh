@@ -3,6 +3,7 @@ import AdminLayout from "./layouts/AdminLayout";
 import StaffLayout from "./layouts/StaffLayout";
 import PublicLayout from "./layouts/PublicLayout";
 import ManagerLayout from "./layouts/ManagerLayout";
+import RequireAuth from "./components/RequireAuth";
 import Dashboard from "./pages/admin/Dashboard";
 import HotelList from "./pages/admin/HotelList";
 import HotelDetails from "./pages/admin/HotelDetails";
@@ -19,36 +20,50 @@ import RoomListings from "./pages/manage/RoomListings";
 import Explore from "./pages/explore/Explore";
 import Wishlist from "./pages/explore/Wishlist";
 import DemoGuide from "./pages/DemoGuide";
-import { Empty } from "./components/States";
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+import { Empty, Loading } from "./components/States";
+import { homeFor, STAFF_ROLES, useSession } from "./lib/SessionContext";
+
+function Home() {
+  const { user, checking } = useSession();
+  if (checking) return <Loading />;
+  return <Navigate to={user ? homeFor(user) : "/login"} replace />;
+}
 
 export default function App() {
   return (
     <Routes>
+      <Route index element={<Home />} />
+      <Route path="login" element={<Login />} />
+      <Route path="register" element={<Register />} />
+
       <Route element={<PublicLayout />}>
-        <Route index element={<Navigate to="/hotels" replace />} />
-        <Route path="hotels" element={<Hotels />} />
-        <Route path="compare" element={<Compare />} />
-        <Route path="hotels/:slug" element={<HotelPage />} />
-        <Route path="hotels/:slug/reviews" element={<Reviews />} />
         <Route path="demo" element={<DemoGuide />} />
-        <Route path="explore" element={<Explore />} />
-        <Route path="wishlist" element={<Wishlist />} />
-        <Route path="souvenirs" element={<Souvenirs />} />
-        <Route path="trips" element={<MyTrips />} />
-        <Route path="trips/:bookingId/pay" element={<Payment />} />
-        <Route path="receipts/:txnId" element={<Receipt />} />
+        <Route element={<RequireAuth />}>
+          <Route path="hotels" element={<Hotels />} />
+          <Route path="compare" element={<Compare />} />
+          <Route path="hotels/:slug" element={<HotelPage />} />
+          <Route path="hotels/:slug/reviews" element={<Reviews />} />
+          <Route path="explore" element={<Explore />} />
+          <Route path="wishlist" element={<Wishlist />} />
+          <Route path="souvenirs" element={<Souvenirs />} />
+          <Route path="trips" element={<MyTrips />} />
+          <Route path="trips/:bookingId/pay" element={<Payment />} />
+          <Route path="receipts/:txnId" element={<Receipt />} />
+        </Route>
       </Route>
 
-      <Route path="manage" element={<ManagerLayout />}>
+      <Route path="manage" element={<RequireAuth roles={["hotel_manager", "admin"]}><ManagerLayout /></RequireAuth>}>
         <Route index element={<Navigate to="rooms" replace />} />
         <Route path="rooms" element={<RoomListings />} />
       </Route>
 
-      <Route path="frontdesk" element={<StaffLayout />}>
+      <Route path="frontdesk" element={<RequireAuth roles={STAFF_ROLES}><StaffLayout /></RequireAuth>}>
         <Route index element={<CheckIn />} />
       </Route>
 
-      <Route path="admin" element={<AdminLayout />}>
+      <Route path="admin" element={<RequireAuth roles={["admin"]}><AdminLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="applications" element={<HotelList key="pending" status="pending" />} />
         <Route path="verified" element={<HotelList key="approved" status="approved" />} />

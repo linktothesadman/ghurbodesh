@@ -10,7 +10,7 @@ import { formatDate, taka } from "../../lib/format";
 export default function MyTrips() {
   const { userId, cart } = useSession();
   // ?u= only makes the list reload when the demo user is switched
-  const { data, error, loading, reload } = useApi(`/api/bookings/mine?u=${encodeURIComponent(userId)}`);
+  const { data, error, loading, reload } = useApi(`/api/bookings/mine?u=${userId}`);
 
   return (
     <div className="space-y-6">

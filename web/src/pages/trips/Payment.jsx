@@ -29,7 +29,7 @@ export default function Payment() {
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const { refreshCart, userId } = useSession();
-  const summary = useApi(`/api/payment/summary/${bookingId}?u=${encodeURIComponent(userId)}`);
+  const summary = useApi(`/api/payment/summary/${bookingId}?u=${userId}`);
   const [method, setMethod] = useState("card");
   const [form, setForm] = useState(START);
   const [withBag, setWithBag] = useState(true);

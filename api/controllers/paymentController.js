@@ -252,7 +252,7 @@ exports.history = asyncHandler(async (req, res) => {
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const bdt = (n) => Number(n).toLocaleString("en-IN");
 
-// GET /api/payment/invoice/:txnId  – printable HTML invoice (open in a new tab with ?user_id=)
+// GET /api/payment/invoice/:txnId  – printable HTML invoice (open in a new tab with ?token=)
 exports.invoice = asyncHandler(async (req, res) => {
   const payment = await findOwnPayment(req.params.txnId, req.user);
   if (payment.status !== "success") throw httpError(404, "Invoice not found");
