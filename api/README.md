@@ -12,30 +12,32 @@ Express.js + MongoDB backend for GhurboDesh. Features so far:
 - **Wishlist & Destination Planner** (`/api/sites`, `/api/wishlist`): save hotels and heritage sites, planned by district
 
 ## Run it
-To run the API and the website together, use `npm run demo` in the project folder (or `run-demo.bat` on Windows),
-see the main README. To run only the API:
+The easiest way is `npm start` in the project folder (or `run-demo.bat` on Windows), see the main README: it runs
+the database, this API and the website together on http://localhost:5000.
 
-All commands below are run from inside the `api/` folder (`cd api`).
+To run only the API, from inside `api/`:
 
-1. Install Node.js 20.19+ (22 LTS recommended). MongoDB is optional, see `npm run demo` below.
+1. Install Node.js 20.19+ (22 LTS recommended).
 2. `npm install`
-3. Copy `.env.example` to `.env` (`cp .env.example .env`; Windows Command Prompt: `copy .env.example .env`), set `PORT` to the **last 4 digits of your student ID**, and set `MONGO_URI`.
-4. `npm run seed`  (loads sample hotels, users, bookings, payments, reviews, room listings, souvenirs and heritage sites; dates are relative to *today*)
-5. `npm start`  → `GhurboDesh API running on http://127.0.0.1:<PORT>`
+3. Copy `.env.example` to `.env` (`cp .env.example .env`; Windows Command Prompt: `copy .env.example .env`).
+   `PORT` is 5000. Set `JWT_SECRET` to a long random string so sign-ins survive restarts.
+4. `npm run local` → `GhurboDesh running on http://localhost:5000`
 
-No MongoDB on your computer? Skip steps 4–5 and run `npm run demo`: it starts a temporary MongoDB, loads the
-demo data and starts the API in one go. The first run downloads MongoDB (about 100 MB); the data resets each time
-you stop it with Ctrl+C.
+`npm run local` uses the MongoDB in `MONGO_URI` when one is running (installed on the computer, or MongoDB Atlas).
+If none is, it starts its own MongoDB server with the data stored in `api/.data/db` (downloaded the first time,
+about 80 MB). The data is kept between restarts. The demo data (hotels, users, bookings, payments, reviews, room
+listings, souvenirs and heritage sites; dates relative to the day it is loaded) goes in the first time only;
+`npm run reset` loads it again.
 
-If `npm run seed` or `npm start` says `connect ECONNREFUSED 127.0.0.1:27017`, MongoDB is not running: start the
-MongoDB service, use an Atlas connection string in `MONGO_URI`, or use `npm run demo`.
+With your own MongoDB you can also run the steps separately: `npm run seed` (wipes and loads the demo data), then
+`npm start`.
 
 ## Postman
-Import `GhurboDesh.postman_collection.json`, then edit the collection variable `baseUrl` to `http://127.0.0.1:<PORT>`.
+Import `GhurboDesh.postman_collection.json`. Its `baseUrl` is `http://localhost:5000`.
 
 Run **"Sign in (run first)"** first: it signs in each demo account and saves their tokens, which the other
 folders use. Then run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, 5.1 → 5.17, then 6.1 → 6.9). Check-in, check-out and delete change data,
-so if you need to retake a screenshot, run `npm run seed` again to reset everything.
+so if you need to retake a screenshot, run `npm run reset` to load the demo data again.
 
 Seeded bookings (ref / 6-digit confirmation code):
 

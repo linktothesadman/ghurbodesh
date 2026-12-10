@@ -1,9 +1,11 @@
 {
   "name": "ghurbodesh",
   "private": true,
-  "description": "GhurboDesh – run the whole demo (API + website) with one command",
+  "description": "GhurboDesh \u2013 start the whole app (website + API + database) with one command",
   "scripts": {
-    "demo": "node scripts/start.js"
+    "start": "node scripts/start.js",
+    "demo": "node scripts/start.js",
+    "reset": "node scripts/start.js --reset"
   },
   "engines": {
     "node": ">=20.19"

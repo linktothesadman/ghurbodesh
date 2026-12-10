@@ -1,4 +1,6 @@
 require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
@@ -36,15 +38,31 @@ app.use("/api/wishlist", require("./routes/wishlistRoutes"));
 // Accounts (admins only)
 app.use("/api/users", requireRole("admin"), require("./routes/userRoutes"));
 
-app.get("/", (req, res) => res.json({ app: "GhurboDesh API", status: "running" }));
+app.get("/api", (req, res) => res.json({ app: "GhurboDesh API", status: "running" }));
+
+// The website: the built React app in web/dist (made by "npm run build" in web/, or by the launcher).
+// Every page that is not an /api route gets index.html, and React picks the page.
+const WEB_DIST = path.join(__dirname, "..", "web", "dist");
+if (fs.existsSync(path.join(WEB_DIST, "index.html"))) {
+  app.use(express.static(WEB_DIST, { index: false, maxAge: "1h" }));
+  app.get(/^\/(?!api(\/|$)).*/, (req, res) => res.sendFile(path.join(WEB_DIST, "index.html")));
+} else {
+  app.get("/", (req, res) => res.json({ app: "GhurboDesh API", status: "running", website: "not built (run npm run build in web/)" }));
+}
 
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000; // set PORT in .env to the last 4 digits of your student ID
+const PORT = process.env.PORT || 5000;
 
 connectDB()
-  .then(() => app.listen(PORT, () => console.log(`GhurboDesh API running on http://127.0.0.1:${PORT}`)))
+  .then(() => {
+    const srv = app.listen(PORT, () => console.log(`GhurboDesh running on http://localhost:${PORT}`));
+    srv.on("error", (err) => {
+      console.error(err.code === "EADDRINUSE" ? `Port ${PORT} is already in use: close the other program using it (or another copy of GhurboDesh) and start again.` : err.message);
+      process.exit(1);
+    });
+  })
   .catch((err) => {
     console.error("Database connection failed:", err.message);
     process.exit(1);

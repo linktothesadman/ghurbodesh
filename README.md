@@ -30,10 +30,10 @@ Farzad Aryan Rahman
 |---|---|
 | `api/` | Express.js + MongoDB backend. See [`api/README.md`](api/README.md) for setup and endpoints. |
 | `web/` | React + Vite + Tailwind CSS frontend. See [`web/README.md`](web/README.md). |
-| `scripts/start.js`, `run-demo.bat` | One-step launcher for the whole demo. |
+| `scripts/start.js`, `run-demo.bat` | One-step launcher: database, API and website on http://localhost:5000. |
 
-## Run the demo (one step)
-You only need **Node.js 22 LTS** from https://nodejs.org (20.19 or newer works) and **Git**. MongoDB is **not** needed.
+## Run it (one step)
+You only need **Node.js 22 LTS** from https://nodejs.org (20.19 or newer works) and **Git**. Installing MongoDB is optional.
 
 **First time:** get the code
 ```bash
@@ -45,10 +45,25 @@ Clone it into a normal folder such as `C:\projects` rather than OneDrive or Desk
 (or in PowerShell: `cd ghurbodesh` then `.\run-demo.bat`). It
 1. downloads the latest version from GitHub (`git pull`),
 2. installs or updates the packages when they changed,
-3. starts the API on a temporary database filled with the demo data,
-4. starts the website and opens **http://localhost:5173/demo**, the demo guide with the demo accounts and a link to every screen.
+3. builds the website,
+4. starts the database and the API, which also serves the website, and opens **http://localhost:5000**.
 
-**Mac / Linux, or Windows without the .bat:** `git pull`, then `npm run demo` in the `ghurbodesh` folder.
+**Mac / Linux, or Windows without the .bat:** `git pull`, then `npm start` in the `ghurbodesh` folder.
+
+Everything is on one address:
+
+| | |
+|---|---|
+| Website | http://localhost:5000 (demo guide: http://localhost:5000/demo) |
+| API | http://localhost:5000/api (e.g. http://localhost:5000/api/hotels) |
+
+**The data is real and is kept.** The app uses MongoDB with the data saved on disk:
+- if MongoDB is installed on the computer (or `MONGO_URI` in `api/.env` points to MongoDB Atlas), it uses that;
+- otherwise it starts its own MongoDB server, stored in `api/.data/db`.
+
+The first start loads the demo data. After that, bookings, payments, reviews, accounts and everything else you
+change stay there when you stop and start again. To start over with the demo data: **`npm run reset`** in the
+`ghurbodesh` folder.
 
 **Signing in:** every demo account uses the password `demo1234`, and the login page has one-click buttons:
 
@@ -59,29 +74,35 @@ Clone it into a normal folder such as `C:\projects` rather than OneDrive or Desk
 | Hotel manager | manager@ghurbodesh.com |
 | Tourism Board admin | admin@ghurbodesh.com |
 
-Keep the window open while presenting and press **Ctrl+C** to stop. The demo data resets every time it starts.
-The first start downloads MongoDB (about 80 MB) and the packages, so do it once before the presentation.
+New travellers can create their own account at `/register`.
+
+Keep the window open while using the app and press **Ctrl+C** to stop. The first start downloads MongoDB (about
+80 MB) and the packages, so do it once before a presentation.
 
 <details>
 <summary>If something goes wrong</summary>
 
 | Message | Fix |
 |---|---|
-| `Missing script: "demo"` | You are in an old copy or the wrong folder. Run `git pull` in the `ghurbodesh` folder, or clone again into a new folder. |
+| `Missing script: "start"` | You are in an old copy or the wrong folder. Run `git pull` in the `ghurbodesh` folder, or clone again into a new folder. |
 | `git pull` says *Your local changes would be overwritten* | Run `git stash`, then `git pull` (or delete the folder and clone again). `run-demo.bat` does this for the package lock files. |
 | `Node.js ... is too old` / `'node' is not recognized` | Install Node.js 22 LTS, then close and reopen the terminal. |
-| Port already in use | Another copy is still running: close that window. The launcher otherwise picks the next free port. |
+| `Port 5000 is already in use` | Another copy is still running: close that window (or the program using port 5000). |
 | Stuck at `Downloading MongoDB` | Needs internet the first time only; wait, or check the connection or firewall. |
+| Old or odd data | `npm run reset` loads the demo data again. |
 
 </details>
 
-### Running the API and website separately (for development)
-**API** (in `api/`): `npm install`, copy `.env.example` to `.env` and set `PORT` to the last 4 digits of your student
-ID, then `npm run demo` (temporary database) or, with MongoDB installed or an Atlas `MONGO_URI`, `npm run seed` once
-and `npm start`.
+### For development
+`npm run dev` in `web/` runs the website with live reload at http://localhost:5173, talking to the API on port 5000
+(start that first with `npm start` in the project folder, or `npm run local` in `api/`).
 
-**Website** (in `web/`): `npm install`, then `npm run dev` and open http://localhost:5173. It finds the API from
-`PORT` in `api/.env`, so `web/.env` is optional.
+| In `api/` | |
+|---|---|
+| `npm run local` | API + database (built-in MongoDB when none is running), demo data on first start |
+| `npm run reset` | same, but loads the demo data again |
+| `npm start` | API only, on the MongoDB in `MONGO_URI` |
+| `npm run seed` | load the demo data into `MONGO_URI` (wipes it first) |
 
 ## Features
 | Feature | Website | API |

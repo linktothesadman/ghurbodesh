@@ -3,15 +3,16 @@
 React + Vite + Tailwind CSS frontend for GhurboDesh.
 
 ## Run it
-To run everything in one step use `npm run demo` in the project folder (see the main README). To run only the website:
+`npm start` in the project folder builds this website and serves it with the API on http://localhost:5000 (see the main README).
+To work on it with live reload:
 
 1. Start the API first (see [`../api/README.md`](../api/README.md)).
-2. From this folder (no `.env` needed: it uses `PORT` from `api/.env`; set `VITE_API_PROXY` in `web/.env` only to point elsewhere):
+2. From this folder (no `.env` needed: it talks to the API on port 5000; set `VITE_API_PROXY` in `web/.env` only to point elsewhere):
    ```bash
    npm install
    npm run dev               # http://localhost:5173
    ```
-3. `npm run build` makes a production build in `dist/`. For a deployed build, set `VITE_API_URL` to the API's address.
+3. `npm run build` makes a production build in `dist/`; the API serves it on http://localhost:5000. To host the website separately, set `VITE_API_URL` to the API's address.
 
 ## Pages
 | Path | Page | Feature |
