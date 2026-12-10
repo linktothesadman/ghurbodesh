@@ -11,6 +11,9 @@ Express.js + MongoDB backend for GhurboDesh. Features so far:
 - **Wishlist & Destination Planner** (`/api/sites`, `/api/wishlist`): save hotels and heritage sites, planned by district
 
 ## Run it
+To run the API and the website together, use `npm run demo` in the project folder (or `run-demo.bat` on Windows),
+see the main README. To run only the API:
+
 All commands below are run from inside the `api/` folder (`cd api`).
 
 1. Install Node.js 20.19+ (22 LTS recommended). MongoDB is optional, see `npm run demo` below.

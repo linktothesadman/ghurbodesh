@@ -3,6 +3,8 @@
 React + Vite + Tailwind CSS frontend for GhurboDesh.
 
 ## Run it
+To run everything in one step use `npm run demo` in the project folder (see the main README). To run only the website:
+
 1. Start the API first (see [`../api/README.md`](../api/README.md)).
 2. From this folder (no `.env` needed: it uses `PORT` from `api/.env`; set `VITE_API_PROXY` in `web/.env` only to point elsewhere):
    ```bash
@@ -30,6 +32,7 @@ React + Vite + Tailwind CSS frontend for GhurboDesh.
 | `/manage/rooms` | Hotel manager: add, edit, publish and delete room listings | Property & Room Listings |
 | `/explore` | Verified hotels and heritage sites with wishlist hearts | Wishlist & Destination Planner |
 | `/wishlist` | Saved places grouped by district, filter by hotels or sites | Wishlist & Destination Planner |
+| `/demo` | Demo guide: every screen with the demo data to use | – |
 
 ## Structure
 ```

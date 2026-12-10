@@ -18,6 +18,7 @@ import Souvenirs from "./pages/souvenirs/Souvenirs";
 import RoomListings from "./pages/manage/RoomListings";
 import Explore from "./pages/explore/Explore";
 import Wishlist from "./pages/explore/Wishlist";
+import DemoGuide from "./pages/DemoGuide";
 import { Empty } from "./components/States";
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="compare" element={<Compare />} />
         <Route path="hotels/:slug" element={<HotelPage />} />
         <Route path="hotels/:slug/reviews" element={<Reviews />} />
+        <Route path="demo" element={<DemoGuide />} />
         <Route path="explore" element={<Explore />} />
         <Route path="wishlist" element={<Wishlist />} />
         <Route path="souvenirs" element={<Souvenirs />} />

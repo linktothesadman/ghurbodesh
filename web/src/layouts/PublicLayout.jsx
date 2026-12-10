@@ -40,6 +40,7 @@ export default function PublicLayout() {
             <Link to="/frontdesk" className="hover:text-ink">Front desk</Link>
             <Link to="/manage/rooms" className="hover:text-ink">Hotel manager</Link>
             <Link to="/admin" className="hover:text-ink">Admin</Link>
+            <Link to="/demo" className="hover:text-ink">Demo guide</Link>
           </nav>
         </div>
       </header>

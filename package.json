@@ -1,0 +1,11 @@
+{
+  "name": "ghurbodesh",
+  "private": true,
+  "description": "GhurboDesh – run the whole demo (API + website) with one command",
+  "scripts": {
+    "demo": "node scripts/start.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

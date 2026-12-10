@@ -28,29 +28,49 @@ Farzad Aryan Rahman
 |---|---|
 | `api/` | Express.js + MongoDB backend. See [`api/README.md`](api/README.md) for setup and endpoints. |
 | `web/` | React + Vite + Tailwind CSS frontend. See [`web/README.md`](web/README.md). |
+| `scripts/start.js`, `run-demo.bat` | One-step launcher for the whole demo. |
 
-## Quick start
-You need **Node.js 20.19+** (22 LTS recommended). Run the API and the website in two terminals.
+## Run the demo (one step)
+You only need **Node.js 22 LTS** from https://nodejs.org (20.19 or newer works) and **Git**. MongoDB is **not** needed.
 
-**1. API** (in `api/`)
+**First time:** get the code
 ```bash
-cd api
-npm install
-cp .env.example .env     # Windows Command Prompt: copy .env.example .env
+git clone https://github.com/linktothesadman/ghurbodesh.git
 ```
-Set `PORT` in `api/.env` to the last 4 digits of your student ID, then either:
-- **No MongoDB installed:** `npm run demo` starts a temporary database with the demo data and runs the API.
-  The first run downloads MongoDB (about 100 MB). Data resets every time you stop it with Ctrl+C.
-- **With MongoDB** (installed locally, or a MongoDB Atlas connection string in `MONGO_URI`):
-  `npm run seed` once, then `npm start`.
+Clone it into a normal folder such as `C:\projects` rather than OneDrive or Desktop, which OneDrive may sync while files are being written.
 
-**2. Website** (in `web/`)
-```bash
-cd web
-npm install
-npm run dev
-```
-Open http://localhost:5173. The website finds the API from `PORT` in `api/.env`, so `web/.env` is optional.
+**Every time (Windows):** open the `ghurbodesh` folder and double-click **`run-demo.bat`**
+(or in PowerShell: `cd ghurbodesh` then `.\run-demo.bat`). It
+1. downloads the latest version from GitHub (`git pull`),
+2. installs or updates the packages when they changed,
+3. starts the API on a temporary database filled with the demo data,
+4. starts the website and opens **http://localhost:5173/demo**, the demo guide with a link to every screen.
+
+**Mac / Linux, or Windows without the .bat:** `git pull`, then `npm run demo` in the `ghurbodesh` folder.
+
+Keep the window open while presenting and press **Ctrl+C** to stop. The demo data resets every time it starts.
+The first start downloads MongoDB (about 80 MB) and the packages, so do it once before the presentation.
+
+<details>
+<summary>If something goes wrong</summary>
+
+| Message | Fix |
+|---|---|
+| `Missing script: "demo"` | You are in an old copy or the wrong folder. Run `git pull` in the `ghurbodesh` folder, or clone again into a new folder. |
+| `git pull` says *Your local changes would be overwritten* | Run `git stash`, then `git pull` (or delete the folder and clone again). `run-demo.bat` does this for the package lock files. |
+| `Node.js ... is too old` / `'node' is not recognized` | Install Node.js 22 LTS, then close and reopen the terminal. |
+| Port already in use | Another copy is still running: close that window. The launcher otherwise picks the next free port. |
+| Stuck at `Downloading MongoDB` | Needs internet the first time only; wait, or check the connection or firewall. |
+
+</details>
+
+### Running the API and website separately (for development)
+**API** (in `api/`): `npm install`, copy `.env.example` to `.env` and set `PORT` to the last 4 digits of your student
+ID, then `npm run demo` (temporary database) or, with MongoDB installed or an Atlas `MONGO_URI`, `npm run seed` once
+and `npm start`.
+
+**Website** (in `web/`): `npm install`, then `npm run dev` and open http://localhost:5173. It finds the API from
+`PORT` in `api/.env`, so `web/.env` is optional.
 
 ## Features
 | Feature | Website | API |
@@ -63,6 +83,8 @@ Open http://localhost:5173. The website finds the API from `PORT` in `api/.env`,
 | Property & Room Listings | `/manage/rooms` | `/api/rooms` |
 | Local Souvenir Storefront | `/souvenirs` | `/api/souvenirs`, `/api/cart` |
 | Wishlist & Destination Planner | `/explore`, `/wishlist` | `/api/sites`, `/api/wishlist` |
+
+`/demo` lists every screen with the demo data to use.
 
 The features share one database and feed each other: an approved hotel appears for travellers and its manager can
 publish rooms; published rooms set the prices travellers see and compare; a paid booking's code checks the guest in,
