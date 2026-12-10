@@ -14,7 +14,12 @@ Bangladesh. It connects travellers, hotel staff and the Tourism Board on one sys
 
 **Stack:** Node.js, Express and MongoDB (Mongoose) for the API; React, Vite and Tailwind CSS for the website.
 
-**Team:** Sadman Zahid Khan, Md Nafiul Hasan, Tirtho Biswas, Farzad Aryan Rahman.
+**Team:** 
+Group 4
+Sadman Zahid Khan
+Md Nafiul Hasan
+Tirtho Biswas
+Farzad Aryan Rahman
 
 ## Structure
 
