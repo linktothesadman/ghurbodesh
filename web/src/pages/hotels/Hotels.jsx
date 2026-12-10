@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import Stars from "../../components/Stars";
 import CompareTray from "../../components/CompareTray";
+import HeartButton from "../../components/HeartButton";
 import { Loading, ErrorNote, Empty } from "../../components/States";
 import { useApi } from "../../lib/useApi";
 import { qs } from "../../lib/api";
@@ -76,8 +77,9 @@ export default function Hotels() {
             const blocked = !picked && compare.isFull;
             return (
               <article key={h._id} className={`card flex flex-col overflow-hidden transition-shadow ${picked ? "ring-2 ring-brand" : "hover:shadow-md"}`}>
-                <div className="grid h-40 place-items-center bg-brand-soft text-brand">
+                <div className="relative grid h-40 place-items-center bg-brand-soft text-brand">
                   {h.images?.[0] ? <img src={h.images[0]} alt="" className="h-full w-full object-cover" /> : <Icon name="hotel" size={40} strokeWidth={1.2} />}
+                  <HeartButton type="hotel" id={h._id} name={h.name} className="absolute right-3 top-3" />
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-start justify-between gap-3">

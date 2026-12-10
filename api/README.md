@@ -8,6 +8,7 @@ Express.js + MongoDB backend for GhurboDesh. Features so far:
 - **Verified Guest Reviews** (`/api/hotels/:id/reviews`, `/api/reviews`): only guests who checked out can review, once per stay
 - **Property & Room Listings** (`/api/rooms`): hotel managers create, edit, publish and delete room listings
 - **Local Souvenir Storefront** (`/api/souvenirs`, `/api/cart`): browse crafts, keep a bag, pay for it with a booking
+- **Wishlist & Destination Planner** (`/api/sites`, `/api/wishlist`): save hotels and heritage sites, planned by district
 
 ## Run it
 All commands below are run from inside the `api/` folder (`cd api`).
@@ -15,7 +16,7 @@ All commands below are run from inside the `api/` folder (`cd api`).
 1. Install Node.js 20.19+ (22 LTS recommended). MongoDB is optional, see `npm run demo` below.
 2. `npm install`
 3. Copy `.env.example` to `.env` (`cp .env.example .env`; Windows Command Prompt: `copy .env.example .env`), set `PORT` to the **last 4 digits of your student ID**, and set `MONGO_URI`.
-4. `npm run seed`  (loads sample hotels, users, bookings, payments, reviews, room listings and souvenirs; dates are relative to *today*)
+4. `npm run seed`  (loads sample hotels, users, bookings, payments, reviews, room listings, souvenirs and heritage sites; dates are relative to *today*)
 5. `npm start`  → `GhurboDesh API running on http://127.0.0.1:<PORT>`
 
 No MongoDB on your computer? Skip steps 4–5 and run `npm run demo`: it starts a temporary MongoDB, loads the
@@ -28,7 +29,7 @@ MongoDB service, use an Atlas connection string in `MONGO_URI`, or use `npm run 
 ## Postman
 Import `GhurboDesh.postman_collection.json`, then edit the collection variable `baseUrl` to `http://127.0.0.1:<PORT>`.
 
-Run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, then 5.1 → 5.17). Check-in, check-out and delete change data,
+Run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, 5.1 → 5.17, then 6.1 → 6.9). Check-in, check-out and delete change data,
 so if you need to retake a screenshot, run `npm run seed` again to reset everything.
 
 Seeded bookings (ref / 6-digit confirmation code):
@@ -138,3 +139,21 @@ variable for the requests after it, and the bag requests use the `userId` variab
 
 Room types: Suite, Double, Family, Single, Twin. Amenities: Wi-Fi, Air conditioning, Breakfast, Parking, Balcony,
 Kitchenette. Souvenir categories: Pottery, Weaving, Textiles, Crafts. Prices are in BDT.
+
+### Wishlist & Destination Planner
+Also in the Postman collection (folder "Wishlist & Destination Planner"). The wishlist requests act as the user in
+`X-User-Id`; Rahim Uddin starts with Inani Shore Resort, Ramu Buddhist Temples and Lalbagh Fort saved.
+
+| # | Method | Endpoint |
+|---|---|---|
+| 6.1 | GET | /api/sites?q=&district= (heritage sites) |
+| 6.2 | GET | /api/sites/:idOrSlug |
+| 6.3 | GET | /api/wishlist → `{ count, districtCount, items[], plan[{ district, hotels, sites, items[] }] }` |
+| 6.4 | POST | /api/wishlist `{ itemType: "hotel" \| "site", itemId }` (201 saved, 200 already saved) |
+| 6.5 | POST | /api/wishlist (a heritage site) |
+| 6.6 | POST | /api/wishlist (same item again: no duplicate) |
+| 6.7 | POST | /api/wishlist with a pending hotel → 404 (only approved hotels are public) |
+| 6.8 | POST | /api/wishlist with a bad `itemType` → 400 |
+| 6.9 | DELETE | /api/wishlist/:itemType/:itemId |
+
+`itemId` is an id or a slug. The website flips the heart at once and syncs in the background (optimistic update).

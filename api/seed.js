@@ -12,6 +12,8 @@ const Review = require("./models/Review");
 const RoomListing = require("./models/RoomListing");
 const Souvenir = require("./models/Souvenir");
 const Cart = require("./models/Cart");
+const HeritageSite = require("./models/HeritageSite");
+const Wishlist = require("./models/Wishlist");
 const { dayRange } = require("./controllers/helpers");
 
 const hotels = [
@@ -148,9 +150,22 @@ const souvenirs = [
   ["Shital Pati woven mat", "Weaving", "Sylhet", 950, 14, "Cane", "Cool murta-cane floor mat woven in Sylhet.", "1540932239986-30128078f3c5", false],
 ];
 
+// Wishlist & Destination Planner (Tirtho) – [code, name, district, category, description]
+const heritageSites = [
+  ["HS-01", "Lalbagh Fort", "Dhaka", "Mughal fort", "17th-century Mughal fort complex in old Dhaka with a mosque, tomb and gardens."],
+  ["HS-02", "Ahsan Manzil", "Dhaka", "Palace museum", "The pink riverside palace of the Nawabs of Dhaka, now a national museum."],
+  ["HS-03", "Sixty Dome Mosque", "Bagerhat", "UNESCO World Heritage", "15th-century mosque city of Khan Jahan Ali, a UNESCO World Heritage Site."],
+  ["HS-04", "Paharpur Buddhist Vihara", "Naogaon", "UNESCO World Heritage", "Ruins of a large 8th-century Buddhist monastery, a UNESCO World Heritage Site."],
+  ["HS-05", "Kantajew Temple", "Dinajpur", "Terracotta temple", "18th-century Hindu temple famous for its detailed terracotta panels."],
+  ["HS-06", "Mainamati Ruins", "Cumilla", "Archaeological site", "Buddhist-era monasteries and mounds scattered across the Lalmai hills."],
+  ["HS-07", "Ramu Buddhist Temples", "Cox's Bazar", "Buddhist heritage", "Centuries-old Buddhist monasteries and the giant reclining Buddha of Ramu."],
+  ["HS-08", "Lawachara National Park", "Moulvibazar", "Rainforest", "Evergreen forest beside the tea gardens, home to hoolock gibbons."],
+  ["HS-09", "Buddha Dhatu Jadi", "Bandarban", "Golden temple", "Hilltop Theravada temple built in the Myanmar style above Bandarban town."],
+];
+
 (async () => {
   await connectDB();
-  await Promise.all([Hotel, Room, Booking, AuditLog, User, Payment, Review, RoomListing, Souvenir, Cart].map((M) => M.deleteMany()));
+  await Promise.all([Hotel, Room, Booking, AuditLog, User, Payment, Review, RoomListing, Souvenir, Cart, HeritageSite, Wishlist].map((M) => M.deleteMany()));
   const people = Object.fromEntries((await User.insertMany(users)).map((u) => [u.name, u]));
 
   const created = await Hotel.insertMany(hotels);
@@ -225,7 +240,18 @@ const souvenirs = [
   })));
   await Cart.create({ user: rahim._id, items: [{ product: crafts[0]._id, quantity: 1 }, { product: crafts[1]._id, quantity: 1 }] });
 
+  const sites = await HeritageSite.insertMany(heritageSites.map(([code, name, district, category, description]) => ({
+    code, name, district, category, description, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  })));
+  const site = (code) => sites.find((x) => x.code === code)._id;
+  const ago = (days) => new Date(Date.now() - days * 864e5);
+  await Wishlist.create({ user: rahim._id, items: [
+    { itemType: "hotel", item: inani._id, savedAt: ago(6) },
+    { itemType: "site", item: site("HS-07"), savedAt: ago(5) },
+    { itemType: "site", item: site("HS-01"), savedAt: ago(2) },
+  ] });
+
   console.log(`Seeded ${created.length} hotels, ${apps.length} hotel applications, ${users.length} users, ${4 + trips.length} bookings, ` +
-    `${reviewed.length} reviews, ${roomListings.length} room listings and ${souvenirs.length} souvenirs`);
+    `${reviewed.length} reviews, ${roomListings.length} room listings, ${souvenirs.length} souvenirs and ${sites.length} heritage sites`);
   await mongoose.disconnect();
 })().catch((e) => { console.error(e); process.exit(1); });

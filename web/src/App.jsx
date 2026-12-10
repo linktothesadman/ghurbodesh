@@ -16,6 +16,8 @@ import Payment from "./pages/trips/Payment";
 import Receipt from "./pages/trips/Receipt";
 import Souvenirs from "./pages/souvenirs/Souvenirs";
 import RoomListings from "./pages/manage/RoomListings";
+import Explore from "./pages/explore/Explore";
+import Wishlist from "./pages/explore/Wishlist";
 import { Empty } from "./components/States";
 
 export default function App() {
@@ -27,6 +29,8 @@ export default function App() {
         <Route path="compare" element={<Compare />} />
         <Route path="hotels/:slug" element={<HotelPage />} />
         <Route path="hotels/:slug/reviews" element={<Reviews />} />
+        <Route path="explore" element={<Explore />} />
+        <Route path="wishlist" element={<Wishlist />} />
         <Route path="souvenirs" element={<Souvenirs />} />
         <Route path="trips" element={<MyTrips />} />
         <Route path="trips/:bookingId/pay" element={<Payment />} />

@@ -28,6 +28,8 @@ React + Vite + Tailwind CSS frontend for GhurboDesh.
 | `/hotels/:slug/reviews` | Rating summary, verified reviews, review form for a completed stay | Verified Guest Reviews |
 | `/souvenirs` | Crafts by district and category, and the bag | Local Souvenir Storefront |
 | `/manage/rooms` | Hotel manager: add, edit, publish and delete room listings | Property & Room Listings |
+| `/explore` | Verified hotels and heritage sites with wishlist hearts | Wishlist & Destination Planner |
+| `/wishlist` | Saved places grouped by district, filter by hotels or sites | Wishlist & Destination Planner |
 
 ## Structure
 ```

@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import Stars from "../../components/Stars";
 import SafeImage from "../../components/SafeImage";
+import HeartButton from "../../components/HeartButton";
 import { Loading, ErrorNote } from "../../components/States";
 import { useApi } from "../../lib/useApi";
 import { taka, formatDate } from "../../lib/format";
@@ -37,6 +38,7 @@ export default function HotelPage() {
             <div className="text-xs text-muted">From</div>
             <div className="text-[22px] font-semibold text-ink">{taka(startingPrice)}<span className="text-sm font-normal text-muted"> / night</span></div>
           </div>
+          {h.approvalStatus === "approved" && <HeartButton type="hotel" id={h._id} name={h.name} className="h-11 w-11" />}
           <button className={picked ? "btn-primary h-11 px-5" : "btn-secondary h-11 px-5"} aria-pressed={picked}
             disabled={!picked && compare.isFull} title={!picked && compare.isFull ? `You can compare up to ${MAX_COMPARE} hotels` : undefined}
             onClick={() => compare.toggle(h)}>

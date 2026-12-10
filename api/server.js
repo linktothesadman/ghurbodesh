@@ -24,6 +24,9 @@ app.use("/api/reviews", require("./routes/reviewRoutes"));
 app.use("/api/rooms", require("./routes/roomListingRoutes"));
 app.use("/api/souvenirs", require("./routes/souvenirRoutes"));
 app.use("/api/cart", require("./routes/cartRoutes"));
+// Wishlist & Destination Planner
+app.use("/api/sites", require("./routes/siteRoutes"));
+app.use("/api/wishlist", require("./routes/wishlistRoutes"));
 // Demo accounts (until login is added)
 app.use("/api/users", require("./routes/userRoutes"));
 
