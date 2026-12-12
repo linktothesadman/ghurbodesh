@@ -59,7 +59,7 @@ export default function DemoGuide() {
         <h1 className="page-title mt-1">Demo guide</h1>
         <p className="mt-1 max-w-3xl text-[15px] text-muted">
           Every screen in GhurboDesh. Each role has its own account (password <code className="font-mono text-ink">{DEMO_PASSWORD}</code>);
-          a page opened without the right account asks you to sign in. Everything you change is saved; run <code className="font-mono text-ink">npm run reset</code> to load the demo data again.
+          a page opened without the right account asks you to sign in. Everything you change is saved; double-click <code className="font-mono text-ink">reset-demo.bat</code> (or run <code className="font-mono text-ink">python3 scripts/start.py --reset</code>) to load the demo data again.
         </p>
       </div>
 

@@ -3,7 +3,7 @@
 React + Vite + Tailwind CSS frontend for GhurboDesh.
 
 ## Run it
-`npm start` in the project folder builds this website and serves it with the API on http://localhost:5000 (see the main README).
+`run-demo.bat` (or `python3 scripts/start.py`) in the project folder builds this website and serves it with the API on http://localhost:5000 (see the main README).
 To work on it with live reload:
 
 1. Start the API first (see [`../api/README.md`](../api/README.md)).

@@ -1,0 +1,7 @@
+# The API's Python packages. The launcher (scripts/start.py) installs them into api/.venv.
+Flask>=3.0,<4
+pymongo>=4.6,<5
+bcrypt>=4.1,<6
+PyJWT>=2.8,<3
+waitress>=3.0,<4
+python-dotenv>=1.0,<2

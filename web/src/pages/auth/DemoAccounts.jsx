@@ -1,4 +1,4 @@
-// Seeded demo accounts (npm run seed / npm run demo). All use the same password.
+// Seeded demo accounts (api/seed.py). All use the same password.
 export const DEMO_PASSWORD = "demo1234";
 export const DEMO_ACCOUNTS = [
   { role: "Traveller", name: "Rahim Uddin", email: "rahim@example.com", note: "Trips to pay and review, a souvenir bag and a wishlist" },

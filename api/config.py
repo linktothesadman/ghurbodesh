@@ -1,0 +1,30 @@
+"""Settings, read from api/.env (copy .env.example to .env to change them)."""
+import os
+import secrets
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+API_DIR = Path(__file__).resolve().parent
+load_dotenv(API_DIR / ".env")
+
+PORT = int(os.getenv("PORT") or 5000)
+MONGO_URI = os.getenv("MONGO_URI") or "mongodb://127.0.0.1:27017/ghurbodesh"
+
+# Sign-in tokens are signed with JWT_SECRET. Without one, a random secret is made at start-up
+# (everyone signs in again after a restart).
+JWT_SECRET = os.getenv("JWT_SECRET") or secrets.token_hex(32)
+JWT_EXPIRES_IN = os.getenv("JWT_EXPIRES_IN") or "8h"
+
+# Demo payment gateway: how long "talking to the bank" takes, in milliseconds
+PAYMENT_DELAY_MS = int(os.getenv("PAYMENT_DELAY_MS") or 1200)
+
+# Email (optional). Without SMTP_HOST, emails are printed in the terminal instead of being sent.
+SMTP_HOST = os.getenv("SMTP_HOST") or ""
+SMTP_PORT = int(os.getenv("SMTP_PORT") or 587)
+SMTP_USER = os.getenv("SMTP_USER") or ""
+SMTP_PASS = os.getenv("SMTP_PASS") or ""
+MAIL_FROM = os.getenv("MAIL_FROM") or "GhurboDesh <no-reply@ghurbodesh.test>"
+
+# The website: the built React app (made by the launcher, or "npm run build" in web/)
+WEB_DIST = API_DIR.parent / "web" / "dist"

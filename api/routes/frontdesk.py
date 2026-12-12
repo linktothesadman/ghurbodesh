@@ -1,0 +1,126 @@
+"""Feature 01: Front-Desk Check-In (hotel staff).   /api/frontdesk"""
+import re
+
+from flask import Blueprint
+
+from database import BOOKINGS, DAY, HOTELS, ROOMS, db, dhaka_date, populate
+from errors import ApiError
+from helpers import arg, body, day_range, find_hotel, reply
+from models import booking as booking_model
+from services.checkin import check_id, check_in_booking, check_out_booking
+
+bp = Blueprint("frontdesk", __name__)
+
+
+@bp.get("/hotels/<hotel_id>/arrivals")
+def get_arrivals(hotel_id):
+    """API 1.1  GET /api/frontdesk/hotels/:hotelId/arrivals?date=YYYY-MM-DD
+    Lists the guests expected to arrive at a hotel on a given day (default: today)."""
+    hotel = find_hotel(hotel_id)
+    start, end = day_range(arg("date") or None)
+    query = {"hotel": hotel["_id"], "checkInDate": {"$gte": start, "$lt": end}}
+    if arg("status"):
+        query["status"] = arg("status")
+    bookings = list(db[BOOKINGS].find(query, {"hotel": 0}).sort([("status", 1), ("guestName", 1)]))
+    populate(bookings, "room", ROOMS, ["roomNumber", "type"])
+    summary = {
+        "expected": len(bookings),
+        "checkedIn": sum(1 for b in bookings if b["status"] == "checked_in"),
+        "pending": sum(1 for b in bookings if b["status"] == "confirmed"),
+    }
+    return reply(hotel=hotel["name"], date=dhaka_date(start), summary=summary, arrivals=[booking_model.to_json(b) for b in bookings])
+
+
+@bp.get("/bookings/search")
+def search_booking():
+    """API 1.2  GET /api/frontdesk/bookings/search?ref=GD-XXXXXX  or  ?code=123456  or  ?phone=01XXXXXXXXX
+    Looks up a reservation by booking reference, confirmation code or the guest's phone number."""
+    ref, code, phone = arg("ref"), arg("code"), arg("phone")
+    if not ref and not code and not phone:
+        raise ApiError(400, "Provide a booking ref, confirmation code or phone number")
+    query = {"bookingRef": ref.upper()} if ref else {"confirmationCode": code.strip()} if code else {"phone": phone}
+    bookings = list(db[BOOKINGS].find(query).sort("checkInDate", -1))
+    if not bookings:
+        raise ApiError(404, "No booking found")
+    populate(bookings, "hotel", HOTELS, ["name", "slug", "district", "checkInTime"])
+    populate(bookings, "room", ROOMS, ["roomNumber", "type", "floor"])
+    return reply(count=len(bookings), bookings=[booking_model.to_json(b) for b in bookings])
+
+
+@bp.get("/hotels/<hotel_id>/rooms")
+def get_rooms(hotel_id):
+    """API 1.3  GET /api/frontdesk/hotels/:hotelId/rooms?type=Deluxe&status=available
+    The room board, so the receptionist can pick a room to assign."""
+    hotel = find_hotel(hotel_id)
+    query = {"hotel": hotel["_id"], "status": arg("status") or "available"}
+    if arg("type"):
+        query["type"] = arg("type")
+    rooms = list(db[ROOMS].find(query, {"hotel": 0}).sort("roomNumber", 1))
+    return reply(hotel=hotel["name"], count=len(rooms), rooms=rooms)
+
+
+@bp.post("/bookings")
+def create_walk_in():
+    """API 1.4  POST /api/frontdesk/bookings
+    Creates a walk-in reservation at the desk (guest arrives without booking online)."""
+    data = body()
+    hotel_key, guest_name, phone, room_type = data.get("hotel"), data.get("guestName"), data.get("phone"), data.get("roomType")
+    guests, nights = data.get("guests", 1), data.get("nights", 1)
+    if not hotel_key or not guest_name or not phone or not room_type:
+        raise ApiError(400, "hotel, guestName, phone and roomType are required")
+    if not re.fullmatch(r"01[3-9]\d{8}", str(phone)):
+        raise ApiError(400, "phone must be a valid Bangladeshi mobile number (01XXXXXXXXX)")
+    try:
+        nights = float(nights)
+    except (TypeError, ValueError):
+        nights = 0.5
+    if not nights.is_integer() or nights < 1:
+        raise ApiError(400, "nights must be a whole number of at least 1")
+    nights = int(nights)
+
+    hotel = find_hotel(hotel_key)
+    rt = next((r for r in hotel.get("roomTypes", []) if r["type"].lower() == str(room_type).lower()), None)
+    if not rt:
+        raise ApiError(400, f'{hotel["name"]} has no room type "{room_type}"')
+    if float(guests) > rt.get("capacity", 2):
+        raise ApiError(400, f"{rt['type']} rooms hold at most {rt.get('capacity', 2)} guests")
+
+    start, _ = day_range()
+    booking = booking_model.new_booking(
+        bookingRef=booking_model.make_booking_ref(),
+        confirmationCode=booking_model.generate_confirmation_code(),
+        hotel=hotel["_id"], guestName=str(guest_name).strip(), phone=str(phone), roomType=rt["type"], guests=guests,
+        checkInDate=start, checkOutDate=start + nights * DAY, source="walk-in", totalAmount=rt["pricePerNight"] * nights,
+    )
+    db[BOOKINGS].insert_one(booking)
+    return reply(201, message="Walk-in booking created", booking=booking_model.to_json(booking))
+
+
+def _booking_by_ref(ref):
+    booking = db[BOOKINGS].find_one({"bookingRef": ref.upper()})
+    if not booking:
+        raise ApiError(404, "Booking not found")
+    return booking
+
+
+@bp.put("/bookings/<ref>/check-in")
+def check_in(ref):
+    """API 1.5  PUT /api/frontdesk/bookings/:ref/check-in
+    Verifies the guest's ID, assigns a room and marks the booking as checked in."""
+    data = body()
+    id_type, id_number, room_number = data.get("idType"), data.get("idNumber"), data.get("roomNumber")
+    check_id(id_type, id_number)
+    if not room_number:
+        raise ApiError(400, "roomNumber is required")
+    booking = _booking_by_ref(ref)
+    check_in_booking(booking, id_type, id_number, room_number)
+    return reply(message=f"{booking['guestName']} checked in to room {booking['room']['roomNumber']}", booking=booking_model.to_json(booking))
+
+
+@bp.put("/bookings/<ref>/check-out")
+def check_out(ref):
+    """API 1.6  PUT /api/frontdesk/bookings/:ref/check-out
+    Closes the stay and sends the room to housekeeping."""
+    booking = _booking_by_ref(ref)
+    check_out_booking(booking)
+    return reply(message=f"{booking['guestName']} checked out; room sent for cleaning", booking=booking_model.to_json(booking))

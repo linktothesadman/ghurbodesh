@@ -1,6 +1,6 @@
 # GhurboDesh API (CSE471 Assignment 03)
 
-Express.js + MongoDB backend for GhurboDesh. Features so far:
+Python (Flask) + MongoDB backend for GhurboDesh. Features so far:
 - **Sign-in and roles** (`/api/auth`): bcrypt-hashed passwords, JWT tokens, and role checks on every protected route
 - **Feature 01: Front-Desk Check-In** (`/api/checkin` by 6-digit confirmation code, plus `/api/frontdesk` tools)
 - **Feature 02: Side-by-Side Hotel Comparison** (`/api/hotels`)
@@ -12,32 +12,54 @@ Express.js + MongoDB backend for GhurboDesh. Features so far:
 - **Wishlist & Destination Planner** (`/api/sites`, `/api/wishlist`): save hotels and heritage sites, planned by district
 
 ## Run it
-The easiest way is `npm start` in the project folder (or `run-demo.bat` on Windows), see the main README: it runs
-the database, this API and the website together on http://localhost:5000.
+The easiest way is `run-demo.bat` on Windows or `python3 scripts/start.py` in the project folder, see the main
+README: it runs the database, this API and the website together on http://localhost:5000.
 
 To run only the API, from inside `api/`:
 
-1. Install Node.js 20.19+ (22 LTS recommended).
-2. `npm install`
+1. Install Python 3.10 or newer.
+2. Make its environment and install the packages (the launcher does this for you):
+   `python -m venv .venv`, then `.venv/bin/pip install -r requirements.txt`
+   (Windows: `py -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt`).
 3. Copy `.env.example` to `.env` (`cp .env.example .env`; Windows Command Prompt: `copy .env.example .env`).
    `PORT` is 5000. Set `JWT_SECRET` to a long random string so sign-ins survive restarts.
-4. `npm run local` → `GhurboDesh running on http://localhost:5000`
+4. `.venv/bin/python run.py` (Windows: `.venv\Scripts\python run.py`) → `GhurboDesh running on http://localhost:5000`
 
-`npm run local` uses the MongoDB in `MONGO_URI` when one is running (installed on the computer, or MongoDB Atlas).
-If none is, it starts its own MongoDB server with the data stored in `api/.data/db` (downloaded the first time,
-about 80 MB). The data is kept between restarts. The demo data (hotels, users, bookings, payments, reviews, room
-listings, souvenirs and heritage sites; dates relative to the day it is loaded) goes in the first time only;
-`npm run reset` loads it again.
+`run.py` uses the MongoDB in `MONGO_URI` when one is running (installed on the computer, or MongoDB Atlas).
+If none is, it starts its own MongoDB server with the data stored in `api/.data/db` (MongoDB is downloaded the
+first time and kept in `~/.cache/mongodb-binaries`). The data is kept between restarts. The demo data (hotels,
+users, bookings, payments, reviews, room listings, souvenirs and heritage sites; dates relative to the day it is
+loaded) goes in the first time only; `python run.py --reset` loads it again.
 
-With your own MongoDB you can also run the steps separately: `npm run seed` (wipes and loads the demo data), then
-`npm start`.
+With your own MongoDB you can also run the steps separately: `python seed.py` (wipes and loads the demo data), then
+`python app.py`.
+
+## Code layout
+| File | What it does |
+|---|---|
+| `run.py` | Starts MongoDB if needed, loads the demo data the first time, then serves the app with waitress |
+| `app.py` | The Flask app: registers every route file under its `/api/...` path, serves the website, turns errors into JSON |
+| `config.py` | Settings from `.env` |
+| `database.py` | The MongoDB connection (`db.hotels`, `db.bookings`, ...) and helpers for ids, dates and JSON |
+| `auth.py` | Passwords, JWT tokens, `@require_user` and `@require_role(...)` |
+| `helpers.py` | Shared helpers: `reply(...)`, `body()`, `find_hotel(...)`, `day_range(...)`, `find_own_booking(...)` |
+| `errors.py` | `ApiError(status, message)`: raise it anywhere to answer `{ "success": false, "message": ... }` |
+| `mailer.py` | Emails to owners and travellers (SMTP from `.env`, or printed in the terminal) |
+| `mongodb.py` | Downloads the MongoDB server program the first time |
+| `seed.py` | The demo data |
+| `models/` | One file per collection: its fields, defaults and checks (`schema.py` is the small checker they use) |
+| `routes/` | One file per part of the API, e.g. `routes/hotels.py` for `/api/hotels`, `routes/payment.py` for `/api/payment` |
+| `services/checkin.py` | Check-in and check-out, shared by the front desk and the code check-in |
+
+Every route answers JSON in the same shape: `{ "success": true, ... }`, or `{ "success": false, "message": "..." }`
+with a 4xx status when something is wrong.
 
 ## Postman
 Import `GhurboDesh.postman_collection.json`. Its `baseUrl` is `http://localhost:5000`.
 
 Run **"Sign in (run first)"** first: it signs in each demo account and saves their tokens, which the other
 folders use. Then run the requests **in order** (1.1 → 1.6, 2.1 → 2.6, 5.1 → 5.17, then 6.1 → 6.9). Check-in, check-out and delete change data,
-so if you need to retake a screenshot, run `npm run reset` to load the demo data again.
+so if you need to retake a screenshot, run `python run.py --reset` (or `reset-demo.bat`) to load the demo data again.
 
 Seeded bookings (ref / 6-digit confirmation code):
 
@@ -85,8 +107,8 @@ Trips for the payment and review demo (signed in as Rahim Uddin, `rahim@example.
 
 Approving makes a hotel show up in `/api/hotels` straight away. Every decision is written to the audit log,
 and the owner gets an email. Emails use the SMTP settings in `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
-`SMTP_PASS`, `MAIL_FROM`), or a free Ethereal test inbox when none are set; the preview link is printed in the
-server log. A failed email never blocks the decision.
+`SMTP_PASS`, `MAIL_FROM`); when none are set, the email is printed in the server log instead. A failed email never
+blocks the decision.
 
 The signed-in admin is recorded as the reviewer in the audit log.
 
