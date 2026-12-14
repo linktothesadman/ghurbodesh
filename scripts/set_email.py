@@ -96,7 +96,7 @@ def main():
     off = {"BREVO_API_KEY": "", "RESEND_API_KEY": "", "SMTP_HOST": "", "SMTP_USER": "", "SMTP_PASS": ""}
     if choice == "4":
         write_env(off)
-        print("\nReal email is off. Restart the app (close it and run run-demo.bat again).")
+        print("\nReal email is off. Restart the app (close it and run run-demo again).")
         return
 
     print("\nThe key or password is hidden while you paste or type it (right-click pastes in the black window).")
@@ -128,7 +128,7 @@ def main():
         print("The settings are saved anyway. Fix the problem and run this again.")
         sys.exit(1)
     print(f"\nTest email sent to {to}. Check the inbox (and the spam folder).")
-    print("Restart the app (close it and run run-demo.bat again) so it uses the new settings.")
+    print("Restart the app (close it and run run-demo again) so it uses the new settings.")
 
 
 if __name__ == "__main__":

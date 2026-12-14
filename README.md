@@ -51,7 +51,11 @@ Clone it into a normal folder such as `C:\projects` rather than OneDrive or Desk
 3. builds the website,
 4. starts the database and the API, which also serves the website, and opens **http://localhost:5000**.
 
-**Mac / Linux, or Windows without the .bat:** `git pull`, then `python3 scripts/start.py` in the `ghurbodesh` folder
+**Every time (Mac):** open the `ghurbodesh` folder in Finder and double-click **`run-demo.command`**. It does the
+same four steps in a Terminal window. If macOS says it can't be opened, right-click it, choose **Open**, then **Open**
+again (only needed once). If it says you don't have permission, run `chmod +x *.command` in the folder once.
+
+**Linux, or without the double-click files:** `git pull`, then `python3 scripts/start.py` in the `ghurbodesh` folder
 (on Windows: `py scripts\start.py`).
 
 Everything is on one address:
@@ -67,7 +71,11 @@ Everything is on one address:
 
 The first start loads the demo data. After that, bookings, payments, reviews, accounts and everything else you
 change stay there when you stop and start again. To start over with the demo data: double-click **`reset-demo.bat`**
-(or `python3 scripts/start.py --reset`).
+(Mac: **`reset-demo.command`**, or `python3 scripts/start.py --reset`).
+
+**Real emails** (booking check-in codes): double-click **`set-email.bat`** (Mac: **`set-email.command`**), choose
+Brevo, Gmail or Resend and paste the key. It saves it in `api/.env` and sends a test email. Without it, emails only
+appear on the app's Inbox page.
 
 **Signing in:** every demo account uses the password `demo1234`, and the login page has one-click buttons:
 
@@ -95,7 +103,8 @@ computer, kept in `~/.cache/mongodb-binaries`) and the packages, so do it once b
 | `Could not create the Python environment` (Linux) | `sudo apt install python3-venv`, then run it again. |
 | `Port 5000 is already in use` | Another copy is still running: close that window (or the program using port 5000). |
 | Stuck at `Downloading MongoDB` | Needs internet the first time only; wait, or check the connection or firewall. |
-| Old or odd data | `reset-demo.bat` (or `python3 scripts/start.py --reset`) loads the demo data again. |
+| Mac: *cannot be opened* / *permission denied* on a `.command` file | Right-click it → Open → Open; or run `chmod +x *.command` in the folder. |
+| Old or odd data | `reset-demo.bat` / `reset-demo.command` (or `python3 scripts/start.py --reset`) loads the demo data again. |
 
 </details>
 
