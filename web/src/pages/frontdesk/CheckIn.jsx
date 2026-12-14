@@ -93,7 +93,7 @@ export default function CheckIn() {
         <div>
           <div className="eyebrow">Front desk</div>
           <h2 className="page-title mt-1">Guest check-in</h2>
-          <p className="mt-1 text-[15px] text-muted">Enter the guest’s 6-digit confirmation code to verify their booking.</p>
+          <p className="mt-1 text-[15px] text-muted">Enter the guest’s 6-digit check-in code (OTP) to verify their booking.</p>
         </div>
         <label className="w-[300px]">
           <span className="text-xs text-muted">Hotel</span>
@@ -109,7 +109,7 @@ export default function CheckIn() {
         <div className="space-y-6">
           <section className="card p-7">
             <h3 className="text-lg font-semibold text-ink">Confirmation code</h3>
-            <p className="mt-0.5 text-sm text-muted">The guest received this code when they booked.</p>
+            <p className="mt-0.5 text-sm text-muted">Online guests get this code by email after paying. It is valid for 10 minutes; they can send a new one from My trips.</p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <CodeInput value={code} onChange={(v) => { setCode(v); setBooking(null); setLookupError(null); setDone(null); setActionError(null); }} onComplete={() => {}} disabled={looking || busy} />
               <button className="btn-primary h-16 px-6" onClick={() => lookup()} disabled={code.length !== 6 || looking}>

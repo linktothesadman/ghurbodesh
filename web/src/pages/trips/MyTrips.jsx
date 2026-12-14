@@ -110,8 +110,10 @@ function TripCard({ b, onCancel, onResend }) {
         <div className="text-[18px] font-semibold text-ink">{taka(b.amountDue)}</div>
         {upcoming && (
           <div className="mt-1 text-xs text-muted">
-            {b.paymentStatus === "paid" ? "Request a fresh OTP before check-in (valid for 2 minutes)." : "Complete payment to receive your check-in OTP."}
-            <button className="ml-2 font-semibold text-brand hover:underline" onClick={onResend}>Email it</button>
+            {b.paymentStatus === "paid" ? (
+              <>Check-in code (OTP) is in your email, valid for 10 minutes.
+                <button className="ml-2 font-semibold text-brand hover:underline" onClick={onResend}>Send a new code</button></>
+            ) : "Pay to receive your check-in code (OTP)."}
           </div>
         )}
       </div>

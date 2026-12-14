@@ -62,7 +62,7 @@ export default function Receipt() {
         </div>
 
         <div className="mt-6 rounded-[8px] bg-panel px-5 py-4 text-sm text-ink-2">
-          Your check-in OTP is sent by email and expires after 2 minutes. Request a new OTP from My trips.
+          Your check-in OTP is sent by email and expires after 10 minutes. Request a new OTP from My trips.
         </div>
 
         <div className="mt-6 flex gap-3">

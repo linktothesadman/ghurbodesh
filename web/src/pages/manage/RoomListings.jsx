@@ -114,6 +114,11 @@ export default function RoomListings() {
         </div>
       )}
       <ErrorNote error={hotels.error} onRetry={hotels.reload} />
+      {hotels.data && !hotels.data.hotels.length && (
+        <div className="rounded-[8px] border border-line bg-panel px-5 py-4 text-sm text-ink-2">
+          No hotels are assigned to your account yet. Ask a Tourism Board admin to add your hotel to your account.
+        </div>
+      )}
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
         <section className="card p-6">

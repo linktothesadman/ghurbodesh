@@ -8,22 +8,22 @@ const SECTIONS = [
     title: "Travellers (sign in as Rahim Uddin)",
     screens: [
       ["Verified hotels", "/hotels", "Filter by district, stars and price. Tap the heart to save, “Compare” to pick up to 3."],
-      ["Book a room", "/hotels/inani-shore-resort", "Pick dates and guests, then Book: the price is for the whole stay and sold-out rooms can't be booked."],
-      ["Inbox", "/inbox", "The booking email with the 6-digit check-in code (delivered for real when an email service is set up)."],
+      ["Book a room", "/hotels/inani-shore-resort", "Pick dates and guests, then Book. Pay for it on My trips to get the check-in code (OTP)."],
+      ["Inbox", "/inbox", "Every email the app sent you, including the check-in code (also delivered by Gmail when it is set up)."],
       ["Side-by-side comparison", "/compare?ids=inani-shore-resort,kolatoli-bay-hotel,laboni-point-inn", "Rates, ratings, amenities and landmark distances, with the best values highlighted."],
       ["Verified guest reviews", "/hotels/inani-shore-resort/reviews", "Only guests who checked out can review."],
       ["Explore", "/explore", "Verified hotels and heritage sites with hearts."],
       ["Wishlist & destination planner", "/wishlist", "Saved places grouped by district."],
       ["Souvenir storefront", "/souvenirs", "Add local crafts to the bag; they are paid with the trip."],
       ["My trips", "/trips", "Upcoming and past bookings: pay, cancel, email the code again, see receipts, write reviews after checking out."],
-      ["Pay for a trip", "/trips/GD-PAY001/pay", "Card 4242 4242 4242 4242 works, a card ending 0002 is declined. bKash/Nagad OTP: 123456."],
+      ["Pay for a trip", "/trips/GD-PAY001/pay", "Card opens Stripe's test checkout (card 4242 4242 4242 4242). bKash/Nagad OTP: 123456. Paying sends the check-in code."],
       ["Receipt & invoice", "/receipts/TXNREV0030000", "Printable invoice for a paid stay."],
     ],
   },
   {
     title: "Hotel staff (front desk or hotel manager account)",
     screens: [
-      ["Front-desk check-in", "/frontdesk", "Enter the code from a booking you made today (or 482913 for GD-PAY001). Check in, then check out to let the guest review."],
+      ["Front-desk check-in", "/frontdesk", "Enter 482917 (Nusrat Jahan, paid, arrives today) or the code emailed after paying. Check in, then check out to let the guest review."],
       ["Room listings (hotel manager)", "/manage/rooms", "Create, edit, publish and delete rooms. Published rooms set the prices travellers see."],
     ],
   },
@@ -44,8 +44,8 @@ const FLOW = [
   "Sign in as the admin: approve Hotel Shanti Nibash → it shows on Hotels and Explore.",
   "Sign in as the hotel manager: publish a room → its price shows on the hotel page and in Compare.",
   "Sign in as Rahim Uddin: save places on Explore → Wishlist groups them by district.",
-  "Traveller adds souvenirs, then pays for GD-PAY001 → receipt and invoice.",
-  "Sign in as the front desk: enter 482913 → sees “Paid online” and the souvenirs, checks the guest in and out.",
+  "Traveller pays for GD-PAY001 (bKash OTP 123456) → receipt, and the check-in code arrives in the Inbox.",
+  "Sign in as the front desk: enter that code within 10 minutes → sees “Paid online”, checks the guest in and out.",
   "Traveller reviews the stay from My trips → the verified rating updates on the hotel page and Compare.",
 ];
 
