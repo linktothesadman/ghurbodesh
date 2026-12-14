@@ -1,14 +1,14 @@
 import { Link, useParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import Stars from "../../components/Stars";
-import SafeImage from "../../components/SafeImage";
 import HeartButton from "../../components/HeartButton";
 import { Loading, ErrorNote } from "../../components/States";
 import { useApi } from "../../lib/useApi";
 import { taka, formatDate } from "../../lib/format";
 import { MAX_COMPARE, useCompare } from "../../lib/CompareContext";
+import RoomBooking from "./RoomBooking";
 
-// One hotel as travellers see it: the rooms its manager published, verified guest reviews,
+// One hotel as travellers see it: the rooms its manager published (with booking), verified guest reviews,
 // amenities and nearby landmarks, with a shortcut to compare it
 export default function HotelPage() {
   const { slug } = useParams();
@@ -47,30 +47,7 @@ export default function HotelPage() {
         </div>
       </div>
 
-      <section>
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold text-ink">Rooms</h2>
-          <span className="text-xs text-muted">{roomsSource === "listings" ? "Listed and kept up to date by the hotel" : "From the hotel's registration"}</span>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rooms.map((r) => (
-            <article key={r._id || r.type} className="card overflow-hidden">
-              <SafeImage src={r.imageUrl} alt={r.type} className="h-36 w-full" icon="bed" />
-              <div className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-ink">{r.type}</div>
-                    <div className="text-xs text-muted">{r.category ? `${r.category} · ` : ""}Sleeps {r.capacity}</div>
-                  </div>
-                  <div className="text-right"><div className="font-semibold text-ink">{taka(r.pricePerNight)}</div><div className="text-[11px] text-muted">per night</div></div>
-                </div>
-                {r.description && <p className="mt-2 text-xs leading-5 text-ink-2">{r.description}</p>}
-                {r.amenities?.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{r.amenities.map((a) => <span key={a} className="rounded-full bg-page px-2 py-0.5 text-[11px] text-ink-2">{a}</span>)}</div>}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <RoomBooking hotel={h} rooms={rooms} roomsSource={roomsSource} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
         <section className="card p-6">

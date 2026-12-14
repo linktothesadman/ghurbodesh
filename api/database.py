@@ -9,7 +9,7 @@ from pymongo import ASCENDING, MongoClient
 # Collection names (the same names the database has always used)
 HOTELS, ROOMS, BOOKINGS, AUDIT_LOGS, USERS = "hotels", "rooms", "bookings", "auditlogs", "users"
 PAYMENTS, REVIEWS, ROOM_LISTINGS, SOUVENIRS = "payments", "reviews", "roomlistings", "souvenirs"
-CARTS, HERITAGE_SITES, WISHLISTS = "carts", "heritagesites", "wishlists"
+CARTS, HERITAGE_SITES, WISHLISTS, EMAILS = "carts", "heritagesites", "wishlists", "emails"
 
 _client = None
 _database = None
@@ -57,6 +57,7 @@ def ensure_indexes():
         (HERITAGE_SITES, [("code", ASCENDING)], {"unique": True}),
         (HERITAGE_SITES, [("slug", ASCENDING)], {"unique": True}),
         (WISHLISTS, [("user", ASCENDING)], {"unique": True}),
+        (EMAILS, [("to", ASCENDING), ("createdAt", ASCENDING)], {}),
     ]
     for collection, keys, options in indexes:
         try:

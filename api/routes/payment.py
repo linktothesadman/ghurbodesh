@@ -264,7 +264,7 @@ def checkout():
     send_mail(user.get("email"), f"GhurboDesh receipt {receipt['invoiceNo']} – {receipt['hotel']}",
               f"<p>Hi {html.escape(user.get('name', ''))},</p><p>We received your payment of <b>BDT {bdt(amount)}</b> for booking {booking['bookingRef']}.</p>"
               f"<p>Transaction ID: {transaction_id}<br>Confirmation code for check-in: <b>{booking['confirmationCode']}</b></p>"
-              "<p>Enjoy the trip!<br>GhurboDesh</p>")
+              "<p>Enjoy the trip!<br>GhurboDesh</p>", kind="receipt", booking=booking["_id"])
 
     return reply(status="PAID", title="Payment Successful", message="Your booking is paid and a receipt was sent to your email", receipt=receipt)
 

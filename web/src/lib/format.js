@@ -9,3 +9,10 @@ export const formatTime = (value) =>
 export const taka = (n) => (n === undefined || n === null ? "—" : `৳${Number(n).toLocaleString("en-IN")}`);
 
 export const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+
+// "2026-12-20" plus n days, as YYYY-MM-DD
+export const addDaysISO = (iso, n) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};

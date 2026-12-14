@@ -44,7 +44,7 @@ With your own MongoDB you can also run the steps separately: `python seed.py` (w
 | `auth.py` | Passwords, JWT tokens, `@require_user` and `@require_role(...)` |
 | `helpers.py` | Shared helpers: `reply(...)`, `body()`, `find_hotel(...)`, `day_range(...)`, `find_own_booking(...)` |
 | `errors.py` | `ApiError(status, message)`: raise it anywhere to answer `{ "success": false, "message": ... }` |
-| `mailer.py` | Emails to owners and travellers (SMTP from `.env`, or printed in the terminal) |
+| `mailer.py` | Emails to owners and travellers (Brevo or Resend email API, or SMTP, from `.env`); every email is also saved for the in-app inbox |
 | `mongodb.py` | Downloads the MongoDB server program the first time |
 | `seed.py` | The demo data |
 | `models/` | One file per collection: its fields, defaults and checks (`schema.py` is the small checker they use) |
@@ -106,9 +106,7 @@ Trips for the payment and review demo (signed in as Rahim Uddin, `rahim@example.
 | 3.7 | GET | /api/admin/audit-log?limit= |
 
 Approving makes a hotel show up in `/api/hotels` straight away. Every decision is written to the audit log,
-and the owner gets an email. Emails use the SMTP settings in `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
-`SMTP_PASS`, `MAIL_FROM`); when none are set, the email is printed in the server log instead. A failed email never
-blocks the decision.
+and the owner gets an email. A failed email never blocks the decision (see "Emails" below).
 
 The signed-in admin is recorded as the reviewer in the audit log.
 
@@ -136,10 +134,46 @@ Demo accounts (password `demo1234` for all):
 Browsing (hotels, comparison, rooms, souvenirs, heritage sites, reviews) needs no token. Without a token protected
 routes answer 401; with a role that is not allowed, 403.
 
+### Booking a room
+| # | Method | Endpoint |
+|---|---|---|
+| 7.1 | GET | /api/hotels/:idOrSlug/availability?checkIn=YYYY-MM-DD&checkOut=&guests= (price for the stay and rooms left per room type) |
+| 7.2 | POST | /api/bookings `{ hotel, roomType, checkInDate, checkOutDate, guests, phone, guestName? }` |
+| 7.3 | POST | /api/bookings/:bookingId/cancel (only unpaid bookings that are not checked in) |
+| 7.4 | POST | /api/bookings/:bookingId/resend-code (emails the check-in code again) |
+
+Only verified hotels can be booked, for up to 30 nights, from today up to a year ahead. A room type is sold out
+when every room of that type at the hotel is taken by another confirmed or checked-in booking on any of the
+nights. A new booking gets a reference (`GD-XXXXXX`) and a random 6-digit check-in code, which is emailed to the
+traveller. The front desk types that code on the check-in screen (`/api/frontdesk/bookings/search?code=`) to
+find the booking and check the guest in. Cancelled bookings can't be checked in.
+
+### Emails
+| # | Method | Endpoint |
+|---|---|---|
+| 8.1 | GET | /api/emails/mine (emails sent to the signed-in user: the in-app inbox) |
+| 8.2 | GET | /api/emails/status (which email service is set up) |
+| 8.3 | GET | /api/emails?limit= (every email, admins) |
+| 8.4 | POST | /api/emails/test `{ to }` (sends a test email and waits for the result, admins) |
+
+Emails (check-in codes, receipts, hotel decisions) are sent with the first service set in `.env`:
+
+1. **Brevo** (recommended, free for 300 emails a day): make an account at brevo.com, add and verify a sender
+   address, create a key under *SMTP & API > API keys*, then set `BREVO_API_KEY=...` and
+   `MAIL_FROM=GhurboDesh <your-verified-address>`.
+2. **Resend**: `RESEND_API_KEY=...` (without your own domain it only delivers to the address you signed up with;
+   use `MAIL_FROM=GhurboDesh <onboarding@resend.dev>`).
+3. **SMTP**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (Gmail works with an app password).
+
+Every email is saved in the `emails` collection with its delivery status (`sent`, `failed`, or `not_sent` when
+no service is set up), and is printed in the terminal when it is not sent. Travellers can read theirs on the
+Inbox page (`/inbox`), so the check-in code is always reachable in the demo. Restart the app after changing `.env`;
+admins can then send a test email from the Inbox page.
+
 ### Payments, reviews, bookings
 | # | Method | Endpoint |
 |---|---|---|
-| 4.1 | GET | /api/bookings/mine (the user's trips, with `canPay` / `canReview`) |
+| 4.1 | GET | /api/bookings/mine (the user's trips, with `canPay` / `canReview` / `canCancel`) |
 | 4.2 | GET | /api/payment/summary/:bookingId (bill lines, plus the souvenir bag that can be added) |
 | 4.3 | POST | /api/payment/checkout `{ bookingId, method: card\|mfs\|bank, includeSouvenirs?, ...details }` |
 | 4.4 | GET | /api/payment/receipt/:txnId |
@@ -157,7 +191,8 @@ bank `{ bankName, accountNumber, branch }`. The demo gateway declines a card end
 simulated gateway delay (default 1200).
 
 With `includeSouvenirs: true` the items in the user's bag are added to the bill, taken out of stock and the bag is
-emptied once the payment goes through. A booking becomes reviewable when the front desk checks the guest out.
+emptied once the payment goes through. A booking becomes reviewable only when the front desk checks the guest out: before that (booked or still staying)
+`/api/reviews` answers 403, and a booking can be reviewed once (409 after that).
 
 ### Room listings and souvenirs
 These are also in the Postman collection (folders "Property & Room Listings" and "Local Souvenir Storefront").

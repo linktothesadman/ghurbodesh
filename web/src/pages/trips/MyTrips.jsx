@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import Dialog from "../../components/Dialog";
 import Icon from "../../components/Icon";
 import StatusBadge from "../../components/StatusBadge";
 import { Loading, ErrorNote, Empty } from "../../components/States";
 import { useApi } from "../../lib/useApi";
+import { api } from "../../lib/api";
 import { useSession } from "../../lib/SessionContext";
 import { formatDate, taka } from "../../lib/format";
 
@@ -11,14 +14,23 @@ export default function MyTrips() {
   const { userId, cart } = useSession();
   // ?u= only makes the list reload when the demo user is switched
   const { data, error, loading, reload } = useApi(`/api/bookings/mine?u=${userId}`);
+  const [notice, setNotice] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
 
   return (
     <div className="space-y-6">
       <div>
         <div className="eyebrow">Your bookings</div>
         <h1 className="page-title mt-1">My trips</h1>
-        <p className="mt-1 text-[15px] text-muted">Pay for upcoming stays, keep your check-in code handy and review the places you stayed.</p>
+        <p className="mt-1 text-[15px] text-muted">Book a stay from any <Link to="/hotels" className="text-brand hover:underline">hotel page</Link>. Your check-in code is emailed to you; pay online or at the hotel, and review the stay after you check out.</p>
       </div>
+
+      {notice && (
+        <div className={`flex items-center gap-2 rounded-[8px] border px-4 py-3 text-sm ${notice.error ? "border-rejected/20 bg-rejected-soft text-rejected" : "border-verified/20 bg-verified-soft text-verified"}`} role="status">
+          <Icon name={notice.error ? "x" : "check"} size={16} /> <span className="flex-1">{notice.text}</span>
+          {!notice.error && notice.inbox && <Link to="/inbox" className="font-semibold underline">Open inbox</Link>}
+        </div>
+      )}
 
       {cart.itemCount > 0 && (
         <div className="flex items-center gap-3 rounded-[8px] border border-line bg-panel px-5 py-3 text-sm text-ink-2">
@@ -32,14 +44,44 @@ export default function MyTrips() {
       <ErrorNote error={error} onRetry={reload} />
       {data && (data.bookings.length ? (
         <div className="space-y-4">
-          {data.bookings.map((b) => <TripCard key={b._id} b={b} />)}
+          {data.bookings.map((b) => <TripCard key={b._id} b={b} onCancel={() => setCancelling(b)}
+            onResend={() => api(`/api/bookings/${b.bookingRef}/resend-code`, { method: "POST" })
+              .then((r) => setNotice({ text: r.message, inbox: true }), (err) => setNotice({ text: err.message, error: true }))} />)}
         </div>
-      ) : <Empty title="No trips yet">Bookings you make will show up here.</Empty>)}
+      ) : <Empty title="No trips yet">Pick a hotel and book a room: your bookings show up here.</Empty>)}
+
+      {cancelling && <CancelDialog b={cancelling} onClose={() => setCancelling(null)}
+        onDone={(message) => { setCancelling(null); setNotice({ text: message }); reload(); }} />}
     </div>
   );
 }
 
-function TripCard({ b }) {
+function CancelDialog({ b, onClose, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const cancel = async () => {
+    setBusy(true); setError(null);
+    try {
+      const res = await api(`/api/bookings/${b.bookingRef}/cancel`, { method: "POST" });
+      onDone(res.message);
+    } catch (err) {
+      setError(err); setBusy(false);
+    }
+  };
+  return (
+    <Dialog open onClose={onClose} labelledBy="cancel-title">
+      <h2 id="cancel-title" className="text-xl font-semibold text-ink">Cancel this booking?</h2>
+      <p className="mt-2 text-sm text-ink-2">{b.roomType} at {b.hotel?.name}, {formatDate(b.checkInDate)} – {formatDate(b.checkOutDate)} ({b.bookingRef}). Its check-in code will stop working.</p>
+      <ErrorNote error={error} className="mt-3" />
+      <div className="mt-6 flex justify-end gap-3">
+        <button className="btn-secondary" data-autofocus onClick={onClose}>Keep booking</button>
+        <button className="btn-danger" disabled={busy} onClick={cancel}>{busy ? "Cancelling…" : "Cancel booking"}</button>
+      </div>
+    </Dialog>
+  );
+}
+
+function TripCard({ b, onCancel, onResend }) {
   const upcoming = b.status === "confirmed";
   return (
     <article className="card flex flex-col gap-5 p-6 md:flex-row md:items-center">
@@ -67,7 +109,10 @@ function TripCard({ b }) {
         <div className="text-xs text-muted">{b.paymentStatus === "paid" ? "Paid" : "Amount due"}</div>
         <div className="text-[18px] font-semibold text-ink">{taka(b.amountDue)}</div>
         {upcoming && (
-          <div className="mt-1 text-xs text-muted">Check-in code <span className="font-semibold tracking-[2px] text-ink">{b.confirmationCode}</span></div>
+          <div className="mt-1 text-xs text-muted">
+            Check-in code <span className="font-semibold tracking-[2px] text-ink">{b.confirmationCode}</span>
+            <button className="ml-2 font-semibold text-brand hover:underline" onClick={onResend}>Email it</button>
+          </div>
         )}
       </div>
 
@@ -76,6 +121,8 @@ function TripCard({ b }) {
         {b.transactionId && <Link to={`/receipts/${b.transactionId}`} className="btn-secondary h-10">Receipt</Link>}
         {b.canReview && <Link to={`/hotels/${b.hotel.slug}/reviews?booking=${b.bookingRef}`} className="btn-primary h-10">Write a review</Link>}
         {b.review && <Link to={`/hotels/${b.hotel.slug}/reviews`} className="btn-secondary h-10">See reviews</Link>}
+        {b.status === "checked_in" && <span className="text-center text-xs text-muted">You can review after you check out</span>}
+        {b.canCancel && <button className="btn-danger-outline h-10" onClick={onCancel}>Cancel</button>}
       </div>
     </article>
   );

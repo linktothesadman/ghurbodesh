@@ -14,7 +14,7 @@ import config
 import database
 from auth import STAFF, check_signed_in
 from errors import ApiError
-from routes import admin, auth, bookings, cart, checkin, frontdesk, hotels, payment, reviews, rooms, souvenirs, users, wishlist
+from routes import admin, auth, bookings, cart, checkin, emails, frontdesk, hotels, payment, reviews, rooms, souvenirs, users, wishlist
 
 
 class JSON(DefaultJSONProvider):
@@ -66,6 +66,8 @@ def create_app():
     # Wishlist & Destination Planner
     app.register_blueprint(wishlist.sites_bp, url_prefix="/api/sites")
     app.register_blueprint(signed_in(wishlist.bp), url_prefix="/api/wishlist")
+    # Emails (booking codes, receipts) and the in-app inbox
+    app.register_blueprint(signed_in(emails.bp), url_prefix="/api/emails")
     # Accounts (admins only)
     app.register_blueprint(signed_in(users.bp, "admin"), url_prefix="/api/users")
 

@@ -104,7 +104,7 @@ def decide(id_or_slug, decision):
         subject = f"Update on your GhurboDesh application {app_id}"
         message = (f"<p>Hello {owner.get('name', '')},</p><p>Your application for <b>{name}</b> ({app_id}) was not approved.</p>"
                    f"<p><b>Reason:</b> {reason.replace('<', '&lt;')}</p><p>You can update your details and apply again.</p>")
-    send_mail(owner.get("email"), subject, message)
+    send_mail(owner.get("email"), subject, message, kind=f"hotel_{decision}")
 
     return reply(message=f"{updated['name']} {decision}", hotel=hotel_model.to_json(updated))
 

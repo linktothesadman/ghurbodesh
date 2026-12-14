@@ -4,11 +4,12 @@
 Bangladesh. It connects travellers, hotel staff and the Tourism Board on one system.
 
 - **Travellers** browse verified hotels, compare up to three side by side (rates, amenities, ratings, distances to
-  landmarks) and see their bookings on "My trips". They pay through a demo payment gateway (card,
+  landmarks) and book a room for their dates (only rooms that are still free can be booked). The 6-digit check-in
+  code is emailed to them, and they see and cancel their bookings on "My trips". They pay through a demo payment gateway (card,
   bKash/Nagad/Rocket/Upay or bank) and get a receipt and printable invoice. They can also buy local crafts from the
   souvenir storefront with their trip, and review a hotel after they check out.
   They save hotels and heritage sites to a wishlist that plans the trip by district.
-- **Hotel front desks** check guests in and out with a 6-digit confirmation code, verify ID and assign rooms.
+- **Hotel front desks** check guests in and out with the 6-digit code from the booking email, verify ID and assign rooms.
 - **Hotel managers** create, edit, publish and remove the room listings guests see.
 - **Tourism Board admins** review hotel applications, check trade licenses, and approve or reject them with a
   reason. Owners are notified by email and every decision is kept in an audit log.

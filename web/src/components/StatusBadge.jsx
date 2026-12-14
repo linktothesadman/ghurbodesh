@@ -12,6 +12,10 @@ const styles = {
   unpaid: ["Unpaid", "bg-pending-soft text-pending"],
   published: ["Published", "bg-verified-soft text-verified"],
   draft: ["Draft", "bg-neutral-soft text-neutral-ink"],
+  sent: ["Delivered", "bg-verified-soft text-verified"],
+  sending: ["Sending", "bg-pending-soft text-pending"],
+  failed: ["Not delivered", "bg-rejected-soft text-rejected"],
+  not_sent: ["Inbox only", "bg-neutral-soft text-neutral-ink"],
 };
 
 export default function StatusBadge({ status, className = "" }) {

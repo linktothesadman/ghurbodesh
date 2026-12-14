@@ -12,6 +12,7 @@ import Hotels from "./pages/hotels/Hotels";
 import Compare from "./pages/hotels/Compare";
 import Reviews from "./pages/hotels/Reviews";
 import HotelPage from "./pages/hotels/HotelPage";
+import Inbox from "./pages/inbox/Inbox";
 import MyTrips from "./pages/trips/MyTrips";
 import Payment from "./pages/trips/Payment";
 import Receipt from "./pages/trips/Receipt";
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="trips" element={<MyTrips />} />
           <Route path="trips/:bookingId/pay" element={<Payment />} />
           <Route path="receipts/:txnId" element={<Receipt />} />
+          <Route path="inbox" element={<Inbox />} />
         </Route>
       </Route>
 

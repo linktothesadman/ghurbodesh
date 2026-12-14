@@ -175,6 +175,23 @@ def get_hotel(id_or_slug):
     )
 
 
+@bp.get("/<id_or_slug>/availability")
+def get_availability(id_or_slug):
+    """GET /api/hotels/:idOrSlug/availability?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD&guests=2
+    Every bookable room with its price for the stay and whether it is free for those dates."""
+    from services.booking import availability, check_dates
+
+    hotel = find_hotel(id_or_slug)
+    check_in, check_out, nights = check_dates(arg("checkIn"), arg("checkOut"))
+    try:
+        guests = max(1, int(arg("guests") or 1))
+    except ValueError:
+        guests = 1
+    return reply(hotel={"_id": hotel["_id"], "name": hotel["name"], "slug": hotel["slug"]},
+                 bookable=hotel.get("approvalStatus") == "approved", checkIn=arg("checkIn"), checkOut=arg("checkOut"),
+                 nights=nights, guests=guests, rooms=availability(hotel, check_in, check_out, nights, guests))
+
+
 bp.get("/<id_or_slug>/reviews")(list_reviews)
 bp.get("/<id_or_slug>/rating-summary")(rating_summary)
 

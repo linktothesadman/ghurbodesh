@@ -30,6 +30,11 @@ export default function PublicLayout() {
           )}
           <div className="flex-1" />
           {user && (
+            <NavLink to="/inbox" className="flex items-center text-ink-2 hover:text-ink" aria-label="Inbox" title="Inbox">
+              <Icon name="mail" size={20} />
+            </NavLink>
+          )}
+          {user && (
             <NavLink to="/souvenirs" className="flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink" aria-label="Your bag">
               <Icon name="bag" size={20} />{count(cart.itemCount)}
             </NavLink>

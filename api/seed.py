@@ -11,7 +11,7 @@ from bson import ObjectId
 
 import config
 import database
-from database import (AUDIT_LOGS, BOOKINGS, CARTS, DAY, HERITAGE_SITES, HOTELS, PAYMENTS, REVIEWS, ROOM_LISTINGS, ROOMS, SOUVENIRS,
+from database import (AUDIT_LOGS, BOOKINGS, CARTS, DAY, EMAILS, HERITAGE_SITES, HOTELS, PAYMENTS, REVIEWS, ROOM_LISTINGS, ROOMS, SOUVENIRS,
                       USERS, WISHLISTS, db, now)
 from helpers import day_range
 from models import hotel as hotel_model
@@ -186,7 +186,7 @@ def application(index, app_id, name, owner, district, address, submitted, status
 
 
 def seed():
-    for name in (HOTELS, ROOMS, BOOKINGS, AUDIT_LOGS, USERS, PAYMENTS, REVIEWS, ROOM_LISTINGS, SOUVENIRS, CARTS, HERITAGE_SITES, WISHLISTS):
+    for name in (HOTELS, ROOMS, BOOKINGS, AUDIT_LOGS, USERS, PAYMENTS, REVIEWS, ROOM_LISTINGS, SOUVENIRS, CARTS, HERITAGE_SITES, WISHLISTS, EMAILS):
         db[name].delete_many({})
     database.ensure_indexes()
 
