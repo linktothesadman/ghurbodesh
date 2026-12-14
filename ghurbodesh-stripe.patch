@@ -1,0 +1,206 @@
+diff --git a/api/requirements.txt b/api/requirements.txt
+index be8065a..43fe1d3 100644
+--- a/api/requirements.txt
++++ b/api/requirements.txt
+@@ -5,3 +5,5 @@ bcrypt>=4.1,<6
+ PyJWT>=2.8,<3
+ waitress>=3.0,<4
+ python-dotenv>=1.0,<2
++
++stripe>=17,<18
+diff --git a/api/routes/bookings.py b/api/routes/bookings.py
+index abc915b..1cf4a07 100644
+--- a/api/routes/bookings.py
++++ b/api/routes/bookings.py
+@@ -137,7 +137,7 @@ def cancel_booking(booking_id):
+     if booking.get("paymentStatus") == "paid":
+         raise ApiError(409, "This booking is already paid. Please contact the hotel to cancel it.")
+     t = now()
+-    result = db[BOOKINGS].update_one({"_id": booking["_id"], "status": "confirmed"}, {"$set": {"status": "cancelled", "cancelledAt": t, "updatedAt": t}})
++    result = db[BOOKINGS].update_one({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "stripeLock": {"$exists": False}}, {"$set": {"status": "cancelled", "cancelledAt": t, "updatedAt": t}})
+     if not result.modified_count:
+         raise ApiError(409, "This booking was just changed. Reload and try again.")
+     booking.update(status="cancelled", cancelledAt=t, updatedAt=t)
+diff --git a/api/routes/payment.py b/api/routes/payment.py
+index 50c0ac7..78bb50f 100644
+--- a/api/routes/payment.py
++++ b/api/routes/payment.py
+@@ -216,7 +216,7 @@ def checkout():
+         return response
+ 
+     # Claim the booking first so two payments can't both go through
+-    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "paymentStatus": "unpaid"},
++    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "paymentStatus": "unpaid", "stripeLock": {"$exists": False}},
+                                                {"$set": {"paymentStatus": "paid", "paidAt": now(), "updatedAt": now()}})
+     if not claimed:
+         raise ApiError(409, "This booking is already paid")
+@@ -269,6 +269,82 @@ def checkout():
+     return reply(status="PAID", title="Payment Successful", message="Your booking is paid and a receipt was sent to your email", receipt=receipt)
+ 
+ 
++
++def stripe_client():
++    import os
++    import stripe
++    key = os.getenv("STRIPE_SECRET_KEY", "")
++    if not key.startswith("sk_test_"):
++        raise ApiError(503, "Configure a Stripe sandbox secret key in api/.env")
++    return stripe.StripeClient(key)
++
++
++@bp.post("/stripe/start")
++def stripe_start():
++    booking = find_own_booking(body().get("bookingId"), g.user)
++    if booking["status"] != "confirmed" or booking.get("paymentStatus") != "unpaid":
++        raise ApiError(409, "Booking is not payable")
++    client = stripe_client()
++    previous = booking.get("stripeSession")
++    if previous:
++        session = client.v1.checkout.sessions.retrieve(previous)
++        if session.status == "open":
++            return reply(url=session.url)
++        if session.payment_status == "paid":
++            return reply(verify=True)
++        if session.status != "expired":
++            raise ApiError(409, "Previous checkout is still processing")
++        db[BOOKINGS].update_one({"_id": booking["_id"], "stripeSession": previous}, {"$unset": {"stripeSession": 1, "stripeLock": 1}})
++    lock = secrets.token_hex(16)
++    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "stripeLock": {"$exists": False}}, {"$set": {"stripeLock": lock}})
++    if not claimed:
++        raise ApiError(409, "Checkout already in progress")
++    from decimal import Decimal, ROUND_HALF_UP
++    amount = int((Decimal(str(total(bill_lines(booking)))) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
++    from flask import request
++    origin = f"http://localhost:{config.PORT}"
++    path = f"/trips/{booking['_id']}/pay"
++    try:
++        session = client.v1.checkout.sessions.create({"mode": "payment", "payment_method_types": ["card"], "line_items": [{"price_data": {"currency": "bdt", "unit_amount": amount, "product_data": {"name": f"GhurboDesh booking {booking['bookingRef']}"}}, "quantity": 1}], "success_url": origin + path + "?stripe=success", "cancel_url": origin + path + "?stripe=cancel", "metadata": {"booking": str(booking["_id"]), "user": str(g.user["_id"]) }}, options={"idempotency_key": lock})
++    except Exception:
++        db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$unset": {"stripeLock": 1}})
++        raise ApiError(502, "Stripe could not create checkout. Check sandbox configuration and try again.")
++    db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$set": {"stripeSession": session.id, "stripeAmount": amount}})
++    return reply(url=session.url)
++
++
++@bp.post("/stripe/verify")
++def stripe_verify():
++    booking = find_own_booking(body().get("bookingId"), g.user)
++    sid = booking.get("stripeSession")
++    if not sid:
++        raise ApiError(404, "No Stripe checkout found")
++    session = stripe_client().v1.checkout.sessions.retrieve(sid)
++    if session.payment_status != "paid" or session.status != "complete" or session.livemode or session.currency != "bdt" or session.amount_total != booking.get("stripeAmount") or session.metadata.get("booking") != str(booking["_id"]) or session.metadata.get("user") != str(g.user["_id"]):
++        raise ApiError(409, "Stripe has not verified this payment")
++    txn = "STRIPE-" + booking["stripeLock"].upper()
++    existing = db[PAYMENTS].find_one({"transactionId": txn})
++    if not existing:
++        items = bill_lines(booking)
++        from decimal import Decimal
++        if Decimal(str(total(items))) * 100 != session.amount_total:
++            raise ApiError(409, "Booking amount changed; contact support")
++        for attempt in range(5):
++            candidate = {"_id": ObjectId(), "transactionId": txn, "booking": booking["_id"], "user": g.user["_id"], "method": "card", "paymentReference": session.payment_intent, "provider": "stripe", "stripeSession": sid, "amount": total(items), "items": items, "status": "success", "invoiceNo": next_invoice_no(), "createdAt": now(), "updatedAt": now()}
++            try:
++                db[PAYMENTS].insert_one(candidate)
++                existing = candidate
++                break
++            except DuplicateKeyError:
++                existing = db[PAYMENTS].find_one({"transactionId": txn})
++                if existing:
++                    break
++                if attempt == 4:
++                    raise
++    db[BOOKINGS].update_one({"_id": booking["_id"], "stripeSession": sid, "status": "confirmed", "paymentStatus": "unpaid"}, {"$set": {"paymentStatus": "paid", "paidAt": now(), "updatedAt": now()}})
++    return reply(receipt=receipt_for(existing))
++
++
+ @bp.get("/receipt/<txn_id>")
+ def receipt(txn_id):
+     """GET /api/payment/receipt/:txnId"""
+diff --git a/web/src/pages/trips/Payment.jsx b/web/src/pages/trips/Payment.jsx
+index c58360d..616d4fd 100644
+--- a/web/src/pages/trips/Payment.jsx
++++ b/web/src/pages/trips/Payment.jsx
+@@ -1,4 +1,4 @@
+-import { useState } from "react";
++import { useState, useEffect } from "react";
+ import { Link, useNavigate, useParams } from "react-router-dom";
+ import Icon from "../../components/Icon";
+ import { Loading, ErrorNote } from "../../components/States";
+@@ -8,7 +8,7 @@ import { useSession } from "../../lib/SessionContext";
+ import { formatDate, taka } from "../../lib/format";
+ 
+ const METHODS = [
+-  ["card", "Card"],
++  ["card", "Stripe card"],
+   ["mfs", "Mobile banking"],
+   ["bank", "Bank"],
+ ];
+@@ -19,7 +19,7 @@ const START = {
+   bank: { bankName: "", accountNumber: "", branch: "" },
+ };
+ const HINTS = {
+-  card: "Demo gateway: any valid card is approved; a card number ending in 0002 is declined.",
++  card: "Stripe test mode: use 4242 4242 4242 4242. No real money is charged.",
+   mfs: "Demo gateway: OTP 123456 approves the payment; any other OTP is declined.",
+   bank: "Demo gateway: an account number ending in 0000 has insufficient balance.",
+ };
+@@ -39,17 +39,34 @@ export default function Payment() {
+ 
+   const s = summary.data;
+   const bag = s?.bag || { items: [], total: 0 };
+-  const includeBag = withBag && bag.items.length > 0;
++  const includeBag = method !== "card" && withBag && bag.items.length > 0;
+   const total = (s?.total || 0) + (includeBag ? bag.total : 0);
+   const set = (k) => (e) => setForm((f) => ({ ...f, [method]: { ...f[method], [k]: e.target.value } }));
+   const field = (k) => ({ value: form[method][k], onChange: set(k), className: "input mt-1", required: true });
+ 
++  async function verifyStripe() {
++    setBusy(true);
++    try {
++      const res = await api("/api/payment/stripe/verify", { method: "POST", body: { bookingId } });
++      navigate(`/receipts/${res.receipt.transactionId}`, { replace: true, state: { justPaid: true } });
++    } catch (err) { setError(err); } finally { setBusy(false); }
++  }
++  useEffect(() => {
++    if (new URLSearchParams(window.location.search).get("stripe") === "success") verifyStripe();
++  }, [bookingId]);
++
+   async function pay(e) {
+     e.preventDefault();
+     setBusy(true);
+     setError(null);
+     setDeclined(null);
+     try {
++      if (method === "card") {
++        const checkout = await api("/api/payment/stripe/start", { method: "POST", body: { bookingId } });
++        if (checkout.verify) await verifyStripe();
++        else window.location.assign(checkout.url);
++        return;
++      }
+       const res = await api("/api/payment/checkout", { method: "POST", body: { bookingId: s.bookingId, method, includeSouvenirs: includeBag, ...form[method] } });
+       refreshCart();
+       navigate(`/receipts/${res.receipt.transactionId}`, { state: { justPaid: true } });
+@@ -89,12 +106,7 @@ export default function Payment() {
+             </div>
+ 
+             <div className="mt-6 grid grid-cols-2 gap-4">
+-              {method === "card" && <>
+-                <label className="col-span-2"><span className="text-xs text-muted">Cardholder name</span><input {...field("cardholderName")} placeholder="Rahim Uddin" autoComplete="cc-name" /></label>
+-                <label className="col-span-2"><span className="text-xs text-muted">Card number</span><input {...field("cardNumber")} placeholder="4242 4242 4242 4242" inputMode="numeric" autoComplete="cc-number" /></label>
+-                <label><span className="text-xs text-muted">Expiry (MM/YY)</span><input {...field("expiry")} placeholder="12/30" autoComplete="cc-exp" /></label>
+-                <label><span className="text-xs text-muted">CVV</span><input {...field("cvv")} placeholder="123" inputMode="numeric" autoComplete="cc-csc" /></label>
+-              </>}
++              {method === "card" && <p className="col-span-2 text-sm">Secure Stripe sandbox checkout. Enter test card details on Stripe. Room payment only; souvenirs remain in your bag.</p>}
+               {method === "mfs" && <>
+                 <label className="col-span-2"><span className="text-xs text-muted">Operator</span>
+                   <select {...field("operator")}>{OPERATORS.map((o) => <option key={o}>{o}</option>)}</select>
+@@ -145,7 +157,7 @@ export default function Payment() {
+                 </div>
+               ))}
+             </div>
+-            {bag.items.length > 0 && (
++            {method !== "card" && bag.items.length > 0 && (
+               <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[8px] bg-panel p-3 text-[13px] text-ink-2">
+                 <input type="checkbox" className="mt-0.5 accent-[var(--color-brand)]" checked={withBag} onChange={(e) => setWithBag(e.target.checked)} />
+                 <span><span className="font-semibold text-ink">Add souvenirs from your bag</span><br />{bag.items.length} item{bag.items.length > 1 ? "s" : ""} · {taka(bag.total)}, collected at the hotel</span>

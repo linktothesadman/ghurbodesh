@@ -111,7 +111,7 @@ export default function CheckIn() {
             <h3 className="text-lg font-semibold text-ink">Confirmation code</h3>
             <p className="mt-0.5 text-sm text-muted">The guest received this code when they booked.</p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
-              <CodeInput value={code} onChange={(v) => { setCode(v); if (lookupError) setLookupError(null); }} onComplete={lookup} disabled={looking} />
+              <CodeInput value={code} onChange={(v) => { setCode(v); setBooking(null); setLookupError(null); setDone(null); setActionError(null); }} onComplete={() => {}} disabled={looking || busy} />
               <button className="btn-primary h-16 px-6" onClick={() => lookup()} disabled={code.length !== 6 || looking}>
                 {looking ? "Checking…" : "Verify"}
               </button>
@@ -128,7 +128,13 @@ export default function CheckIn() {
                   <div className="mt-1 text-2xl font-bold text-ink">{booking.guestName}</div>
                   <div className="mt-0.5 text-sm text-ink-2">{booking.hotel?.name} · {booking.phone}</div>
                 </div>
-                <StatusBadge status={booking.status} className="h-[30px] min-w-[118px] text-[13px]" />
+                {booking.status === "confirmed" ? (
+                  <span className="inline-flex items-center gap-2 rounded-md bg-verified-soft px-4 py-2 text-sm font-semibold text-verified">
+                    <Icon name="check" size={16} /> Confirmed
+                  </span>
+                ) : (
+                  <StatusBadge status={booking.status} className="h-[30px] min-w-[118px] text-[13px]" />
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-x-6 gap-y-5 px-7 py-6 md:grid-cols-4">

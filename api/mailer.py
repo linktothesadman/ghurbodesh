@@ -9,6 +9,7 @@ Which email service sends them is set in .env (see config.py):
 Every email is also saved in the "emails" collection, so it shows in the in-app inbox (/inbox) with
 whether it was delivered. Sending happens in the background and never makes a request wait or fail.
 """
+import os
 import json
 import smtplib
 import threading
@@ -24,7 +25,15 @@ from database import EMAILS, db, now
 
 
 def provider():
+    if config.MAILTRAP_MODE == "smtp":
+        return "smtp"
+
+    if config.MAILTRAP_MODE == "live":
+        return "mailtrap_live"
+
     """The email service in use: "brevo", "resend", "smtp" or None."""
+    if os.getenv("MAILTRAP_API_TOKEN") and os.getenv("MAILTRAP_INBOX_ID"):
+        return "mailtrap"
     if config.BREVO_API_KEY:
         return "brevo"
     if config.RESEND_API_KEY:
@@ -88,7 +97,68 @@ def _send_smtp(to, subject, html):
     return None
 
 
-SENDERS = {"brevo": _send_brevo, "resend": _send_resend, "smtp": _send_smtp}
+def _send_mailtrap(to, subject, html):
+    token = os.environ["MAILTRAP_API_TOKEN"]
+    inbox = os.environ["MAILTRAP_INBOX_ID"]
+
+    result = _post_json(
+        f"https://sandbox.api.mailtrap.io/api/send/{inbox}",
+        {"Authorization": f"Bearer {token}"},
+        {
+            "from": {
+                "email": "bookings@ghurbodesh.com",
+                "name": "GhurboDesh"
+            },
+            "to": [{"email": to}],
+            "subject": subject,
+            "html": html,
+            "category": "GhurboDesh"
+        }
+    )
+
+    if not result.get("success"):
+        raise RuntimeError("Mailtrap rejected the email")
+
+    return next(iter(result.get("message_ids") or []), None)
+
+
+
+def _send_mailtrap_live(to, subject, html):
+    import mailtrap as mt
+
+    if not config.MAILTRAP_LIVE_API_TOKEN:
+        raise RuntimeError("Missing Mailtrap live API token")
+
+    if not config.MAILTRAP_SENDER_EMAIL:
+        raise RuntimeError("Missing Mailtrap sender email")
+
+    mail = mt.Mail(
+        sender=mt.Address(
+            email=config.MAILTRAP_SENDER_EMAIL,
+            name=config.MAILTRAP_SENDER_NAME
+        ),
+        to=[mt.Address(email=to)],
+        subject=subject,
+        html=html,
+        category="GhurboDesh"
+    )
+
+    client = mt.MailtrapClient(
+        token=config.MAILTRAP_LIVE_API_TOKEN
+    )
+
+    response = client.send(mail)
+
+    if not response.get("success"):
+        raise RuntimeError("Mailtrap rejected the email")
+
+    return next(
+        iter(response.get("message_ids") or []),
+        None
+    )
+
+
+SENDERS = {"mailtrap_live": _send_mailtrap_live, "mailtrap": _send_mailtrap, "brevo": _send_brevo, "resend": _send_resend, "smtp": _send_smtp}
 
 
 def _deliver(record):

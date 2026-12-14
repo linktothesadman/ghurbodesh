@@ -1,3 +1,4 @@
+from services.otp import issue_otp
 """Bookings of the signed-in traveller: book a room, see trips, cancel, get the check-in code again.
 
     POST /api/bookings                      book a room (emails the 6-digit check-in code)
@@ -62,7 +63,7 @@ def create_booking():
         raise ApiError(409, f"No {option['type']} rooms are free for these dates. Try other dates or another room.")
 
     booking = booking_model.new_booking(
-        bookingRef=_unique_ref(), confirmationCode=booking_model.generate_confirmation_code(),
+        bookingRef=_unique_ref(), confirmationCode="PENDING-" + __import__("secrets").token_hex(16),
         hotel=hotel["_id"], user=user["_id"], guestName=guest_name, guestEmail=user.get("email"), phone=phone,
         roomType=option["type"], guests=guests, checkInDate=check_in, checkOutDate=check_out, source="online",
         totalAmount=option["pricePerNight"] * nights,
@@ -73,9 +74,9 @@ def create_booking():
         db[BOOKINGS].delete_one({"_id": booking["_id"]})
         raise ApiError(409, f"Someone just booked the last {option['type']} room for these dates. Try other dates or another room.")
 
-    email = send_code(booking, hotel)
+    email = {"to": user.get("email")}
     populate(booking, "hotel", HOTELS, ["name", "slug", "district", "address", "checkInTime", "checkOutTime"])
-    return reply(201, message=f"Booking confirmed. Your check-in code is on its way to {email['to']}.",
+    return reply(201, message=f"Booking created. Complete payment to receive your check-in OTP.",
                  booking=booking_model.to_json(booking), emailedTo=email["to"])
 
 
@@ -137,7 +138,7 @@ def cancel_booking(booking_id):
     if booking.get("paymentStatus") == "paid":
         raise ApiError(409, "This booking is already paid. Please contact the hotel to cancel it.")
     t = now()
-    result = db[BOOKINGS].update_one({"_id": booking["_id"], "status": "confirmed"}, {"$set": {"status": "cancelled", "cancelledAt": t, "updatedAt": t}})
+    result = db[BOOKINGS].update_one({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "stripeLock": {"$exists": False}}, {"$set": {"status": "cancelled", "cancelledAt": t, "updatedAt": t}})
     if not result.modified_count:
         raise ApiError(409, "This booking was just changed. Reload and try again.")
     booking.update(status="cancelled", cancelledAt=t, updatedAt=t)
@@ -152,8 +153,8 @@ def resend_code(booking_id):
     booking = find_own_booking(booking_id, g.user)
     if booking["status"] != "confirmed":
         raise ApiError(409, f"The check-in code is only needed before check-in; this booking is {booking['status'].replace('_', ' ')}")
-    email = send_code(booking, booking["hotel"])
-    return reply(message=f"We sent your check-in code to {email['to']} again")
+    issue_otp(booking, booking.get("guestEmail") or g.user.get("email"))
+    return reply(message="New OTP sent. Valid for 2 minutes.")
 
 
 # GET /api/bookings/:bookingId/review-eligibility

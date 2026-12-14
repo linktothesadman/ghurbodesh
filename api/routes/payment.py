@@ -1,3 +1,4 @@
+from services.otp import issue_otp
 """Demo Payment Gateway & Receipt Generator.   /api/payment
 
 No real money moves: the mock gateway approves or declines based on these test details:
@@ -194,7 +195,7 @@ def checkout():
     if problem:
         raise ApiError(400, problem)
 
-    bag = bag_for(user) if data.get("includeSouvenirs") else []
+    bag = []
     short = next((i for i in bag if i["quantity"] > i["stock"]), None)
     if short:
         raise ApiError(409, f"Only {short['stock']} left of {short['name']}. Update your bag and try again.")
@@ -216,7 +217,7 @@ def checkout():
         return response
 
     # Claim the booking first so two payments can't both go through
-    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "paymentStatus": "unpaid"},
+    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "paymentStatus": "unpaid", "stripeLock": {"$exists": False}},
                                                {"$set": {"paymentStatus": "paid", "paidAt": now(), "updatedAt": now()}})
     if not claimed:
         raise ApiError(409, "This booking is already paid")
@@ -259,14 +260,126 @@ def checkout():
             "$inc": {"souvenirTotal": sum(b["price"] * b["quantity"] for b in bag)},
         })
         db[CARTS].update_one({"user": user["_id"]}, {"$set": {"items": [], "updatedAt": now()}})
+    try:
+        issue_otp(booking, user.get("email"))
+    except Exception:
+        __import__("traceback").print_exc()
+
     receipt = receipt_for(payment)
 
     send_mail(user.get("email"), f"GhurboDesh receipt {receipt['invoiceNo']} – {receipt['hotel']}",
               f"<p>Hi {html.escape(user.get('name', ''))},</p><p>We received your payment of <b>BDT {bdt(amount)}</b> for booking {booking['bookingRef']}.</p>"
-              f"<p>Transaction ID: {transaction_id}<br>Confirmation code for check-in: <b>{booking['confirmationCode']}</b></p>"
+              f"<p>Transaction ID: {transaction_id}<br>Your check-in OTP is sent separately.</p>"
               "<p>Enjoy the trip!<br>GhurboDesh</p>", kind="receipt", booking=booking["_id"])
 
     return reply(status="PAID", title="Payment Successful", message="Your booking is paid and a receipt was sent to your email", receipt=receipt)
+
+
+
+def stripe_client():
+    import os
+    import stripe
+    key = os.getenv("STRIPE_SECRET_KEY", "")
+    if not key.startswith("sk_test_"):
+        raise ApiError(503, "Configure a Stripe sandbox secret key in api/.env")
+    return stripe.StripeClient(key)
+
+
+@bp.post("/stripe/start")
+def stripe_start():
+    booking = find_own_booking(body().get("bookingId"), g.user)
+    if booking["status"] != "confirmed" or booking.get("paymentStatus") != "unpaid":
+        raise ApiError(409, "Booking is not payable")
+    client = stripe_client()
+    previous = booking.get("stripeSession")
+    if previous:
+        session = client.v1.checkout.sessions.retrieve(previous)
+        if session.status == "open":
+            return reply(url=session.url)
+        if session.payment_status == "paid":
+            return reply(verify=True)
+        if session.status != "expired":
+            raise ApiError(409, "Previous checkout is still processing")
+        db[BOOKINGS].update_one({"_id": booking["_id"], "stripeSession": previous}, {"$unset": {"stripeSession": 1, "stripeLock": 1}})
+    lock = secrets.token_hex(16)
+    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "stripeLock": {"$exists": False}}, {"$set": {"stripeLock": lock}})
+    if not claimed:
+        raise ApiError(409, "Checkout already in progress")
+    from decimal import Decimal, ROUND_HALF_UP
+    amount = int((Decimal(str(total(bill_lines(booking)))) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    from flask import request
+    origin = f"http://localhost:{config.PORT}"
+    path = f"/trips/{booking['_id']}/pay"
+    try:
+        session = client.v1.checkout.sessions.create({"mode": "payment", "allowed_payment_method_types": ["card"], "line_items": [{"price_data": {"currency": "bdt", "unit_amount": amount, "product_data": {"name": f"GhurboDesh booking {booking['bookingRef']}"}}, "quantity": 1}], "success_url": origin + path + "?stripe=success", "cancel_url": origin + path + "?stripe=cancel", "metadata": {"booking": str(booking["_id"]), "user": str(g.user["_id"]) }}, options={"idempotency_key": lock})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$unset": {"stripeLock": 1}})
+        raise ApiError(502, "Stripe could not create checkout. Check sandbox configuration and try again.")
+    db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$set": {"stripeSession": session.id, "stripeAmount": amount}})
+    return reply(url=session.url)
+
+
+@bp.post("/stripe/verify")
+def stripe_verify():
+    booking = find_own_booking(body().get("bookingId"), g.user)
+    sid = booking.get("stripeSession")
+    if not sid:
+        raise ApiError(404, "No Stripe checkout found")
+    session = stripe_client().v1.checkout.sessions.retrieve(sid)
+    if session.payment_status != "paid" or session.status != "complete" or session.livemode or session.currency != "bdt" or session.amount_total != booking.get("stripeAmount") or session.metadata.to_dict().get("booking") != str(booking["_id"]) or session.metadata.to_dict().get("user") != str(g.user["_id"]):
+        raise ApiError(409, "Stripe has not verified this payment")
+    txn = "STRIPE-" + booking["stripeLock"].upper()
+    existing = db[PAYMENTS].find_one({"transactionId": txn})
+    if not existing:
+        items = bill_lines(booking)
+        from decimal import Decimal
+        if Decimal(str(total(items))) * 100 != session.amount_total:
+            raise ApiError(409, "Booking amount changed; contact support")
+        for attempt in range(5):
+            candidate = {"_id": ObjectId(), "transactionId": txn, "booking": booking["_id"], "user": g.user["_id"], "method": "card", "paymentReference": session.payment_intent, "provider": "stripe", "stripeSession": sid, "amount": total(items), "items": items, "status": "success", "invoiceNo": next_invoice_no(), "createdAt": now(), "updatedAt": now()}
+            try:
+                db[PAYMENTS].insert_one(candidate)
+                existing = candidate
+                break
+            except DuplicateKeyError:
+                existing = db[PAYMENTS].find_one({"transactionId": txn})
+                if existing:
+                    break
+                if attempt == 4:
+                    raise
+    paid_update = db[BOOKINGS].update_one({"_id": booking["_id"], "stripeSession": sid, "status": "confirmed", "paymentStatus": "unpaid"}, {"$set": {"paymentStatus": "paid", "paidAt": now(), "updatedAt": now()}})
+
+    if paid_update.modified_count:
+        try:
+            delivery = send_mail(
+                g.user.get("email"),
+                f"GhurboDesh - Payment Successful: {booking['bookingRef']}",
+                f"<h2>Payment Successful</h2>"
+                f"<p>Your Stripe payment has been verified.</p>"
+                f"<p>Booking: {booking['bookingRef']}</p>"
+                f"<p>Amount: BDT {bdt(existing['amount'])}</p>"
+                f"<p>Your check-in OTP will arrive separately.</p>"
+                f"<p>Thank you for choosing GhurboDesh.</p>",
+                kind="receipt",
+                booking=booking["_id"],
+                wait=True
+            )
+            if delivery and delivery.get("status") == "sent":
+                print("[SUCCESS] Payment confirmation email delivered", flush=True)
+            else:
+                print("[ERROR] Payment confirmation email failed", flush=True)
+        except Exception:
+            __import__("traceback").print_exc()
+
+        try:
+            issue_otp(booking, g.user.get("email"))
+            print("[SUCCESS] Check-in OTP email delivered", flush=True)
+        except Exception:
+            __import__("traceback").print_exc()
+
+    return reply(receipt=receipt_for(existing))
 
 
 @bp.get("/receipt/<txn_id>")
@@ -336,7 +449,7 @@ def invoice(txn_id):
  <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th class="num">Amount</th></tr>{rows}</table>
  <div class="total"><span class="paid">PAID</span><span>BDT {bdt(r['total'])}</span></div>
  <div class="muted" style="margin-top:16px">Transaction ID: {esc(r['transactionId'])}<br>Method: {esc(r['method'].upper())} ({esc(r['paymentReference'])})<br>Booking: {esc(r['bookingRef'])} · {esc(r['hotel'])}</div>
- <div class="code">Show this confirmation code at the front desk: <b style="letter-spacing:2px">{esc(r['confirmationCode'])}</b></div>
+ <div class="code">Request a valid check-in OTP from My trips when you arrive.</div>
  <button onclick="window.print()">Print / Save as PDF</button>
 </div></body></html>"""
     return Response(page, mimetype="text/html")

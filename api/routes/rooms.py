@@ -1,6 +1,6 @@
 """Property & Room Listings for hotel managers. Guests only see published listings.   /api/rooms"""
 from bson import ObjectId
-from flask import Blueprint
+from flask import Blueprint, g
 
 from auth import require_role
 from database import HOTELS, ROOM_LISTINGS, contains, db, is_object_id, now, oid, populate
@@ -16,6 +16,36 @@ FIELDS = ["roomName", "roomType", "baseRate", "guestCapacity", "amenities", "des
 HOTEL_FIELDS = ["name", "slug", "district"]
 
 
+
+def assigned_hotels():
+    if g.user.get("role") == "admin":
+        return None
+    return [
+        oid(value)
+        for value in g.user.get("managedHotels", [])
+        if is_object_id(value)
+    ]
+
+
+def enforce_ownership(hotel_id):
+    allowed = assigned_hotels()
+    if allowed is not None and hotel_id not in allowed:
+        raise ApiError(403, "You cannot manage this property")
+
+
+@bp.get("/properties")
+@manager
+def managed_properties():
+    allowed = assigned_hotels()
+    query = {} if allowed is None else {
+        "_id": {"$in": allowed}
+    }
+    hotels = list(db[HOTELS].find(
+        query, {"name": 1, "slug": 1, "district": 1}
+    ).sort("name", 1))
+    return reply(hotels=hotels)
+
+
 def pick(data):
     return {f: data[f] for f in FIELDS if f in data and data[f] is not None}
 
@@ -26,13 +56,21 @@ def find_listing(room_id):
     room = db[ROOM_LISTINGS].find_one({"_id": oid(room_id)})
     if not room:
         raise ApiError(404, "Room not found")
+    enforce_ownership(room["hotel"])
     return populate(room, "hotel", HOTELS, HOTEL_FIELDS)
 
 
 def hotel_filter():
     """{hotel: id} from ?hotel=<id or slug>."""
     key = arg("hotel") or arg("hotelId")
-    return {"hotel": find_hotel(key)["_id"]} if key else {}
+    if key:
+        hotel_id = find_hotel(key)["_id"]
+        enforce_ownership(hotel_id)
+        return {"hotel": hotel_id}
+    allowed = assigned_hotels()
+    return {} if allowed is None else {
+        "hotel": {"$in": allowed}
+    }
 
 
 def save(room, changes):
@@ -47,6 +85,7 @@ def save(room, changes):
 
 
 @bp.get("")
+@manager
 def list_rooms():
     """GET /api/rooms?hotel=&type=&status=&search="""
     query = hotel_filter()
@@ -63,6 +102,7 @@ def list_rooms():
 
 
 @bp.get("/stats/summary")
+@manager
 def room_stats():
     """GET /api/rooms/stats/summary?hotel="""
     query = hotel_filter()
@@ -78,6 +118,7 @@ def room_options():
 
 
 @bp.get("/<room_id>")
+@manager
 def get_room(room_id):
     """GET /api/rooms/:id"""
     return reply(room=find_listing(room_id))
@@ -91,6 +132,7 @@ def create_room():
     if not data.get("hotel"):
         raise ApiError(400, "hotel is required")
     hotel = find_hotel(str(data["hotel"]))
+    enforce_ownership(hotel["_id"])
     fields = check("RoomListing", listing_model.FIELDS, {**pick(data), "hotel": hotel["_id"]})
     t = now()
     room = {"_id": ObjectId(), **fields, "createdAt": t, "updatedAt": t}

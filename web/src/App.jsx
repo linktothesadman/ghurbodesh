@@ -17,6 +17,8 @@ import MyTrips from "./pages/trips/MyTrips";
 import Payment from "./pages/trips/Payment";
 import Receipt from "./pages/trips/Receipt";
 import Souvenirs from "./pages/souvenirs/Souvenirs";
+import SouvenirCheckout from "./pages/souvenirs/SouvenirCheckout";
+import MyOrders from "./pages/souvenirs/MyOrders";
 import RoomListings from "./pages/manage/RoomListings";
 import Explore from "./pages/explore/Explore";
 import Wishlist from "./pages/explore/Wishlist";
@@ -49,6 +51,8 @@ export default function App() {
           <Route path="explore" element={<Explore />} />
           <Route path="wishlist" element={<Wishlist />} />
           <Route path="souvenirs" element={<Souvenirs />} />
+          <Route path="souvenirs/checkout" element={<SouvenirCheckout />} />
+          <Route path="orders" element={<MyOrders />} />
           <Route path="trips" element={<MyTrips />} />
           <Route path="trips/:bookingId/pay" element={<Payment />} />
           <Route path="receipts/:txnId" element={<Receipt />} />

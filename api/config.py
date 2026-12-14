@@ -36,3 +36,23 @@ MAIL_FROM = os.getenv("MAIL_FROM") or "GhurboDesh <no-reply@ghurbodesh.test>"
 
 # The website: the built React app (made by the launcher, or "npm run build" in web/)
 WEB_DIST = API_DIR.parent / "web" / "dist"
+
+
+# Mailtrap live email configuration
+import os
+
+MAILTRAP_MODE = os.getenv(
+    "MAILTRAP_MODE", "sandbox"
+).strip().lower()
+
+MAILTRAP_LIVE_API_TOKEN = os.getenv(
+    "MAILTRAP_LIVE_API_TOKEN", ""
+)
+
+MAILTRAP_SENDER_EMAIL = os.getenv(
+    "MAILTRAP_SENDER_EMAIL", ""
+)
+
+MAILTRAP_SENDER_NAME = os.getenv(
+    "MAILTRAP_SENDER_NAME", "GhurboDesh"
+)

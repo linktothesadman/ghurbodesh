@@ -113,6 +113,10 @@ def check_in(ref):
     if not room_number:
         raise ApiError(400, "roomNumber is required")
     booking = _booking_by_ref(ref)
+    if booking.get("source") == "online":
+        raise ApiError(403, "Online guests must use OTP check-in")
+    if booking.get("paymentStatus") != "paid":
+        raise ApiError(403, "Payment required before check-in")
     check_in_booking(booking, id_type, id_number, room_number)
     return reply(message=f"{booking['guestName']} checked in to room {booking['room']['roomNumber']}", booking=booking_model.to_json(booking))
 

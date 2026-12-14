@@ -63,6 +63,8 @@ def create_app():
     app.register_blueprint(rooms.bp, url_prefix="/api/rooms")
     app.register_blueprint(souvenirs.bp, url_prefix="/api/souvenirs")
     app.register_blueprint(signed_in(cart.bp), url_prefix="/api/cart")
+    from routes import souvenir_orders
+    app.register_blueprint(signed_in(souvenir_orders.bp), url_prefix="/api/souvenir-orders")
     # Wishlist & Destination Planner
     app.register_blueprint(wishlist.sites_bp, url_prefix="/api/sites")
     app.register_blueprint(signed_in(wishlist.bp), url_prefix="/api/wishlist")

@@ -26,6 +26,7 @@ export default function PublicLayout() {
               <NavLink to="/wishlist" className={link}>Wishlist{count(wishlist.count)}</NavLink>
               <NavLink to="/souvenirs" className={link}>Souvenirs</NavLink>
               <NavLink to="/trips" className={link}>My trips</NavLink>
+              <NavLink to="/orders" className={link}>My orders</NavLink>
             </nav>
           )}
           <div className="flex-1" />

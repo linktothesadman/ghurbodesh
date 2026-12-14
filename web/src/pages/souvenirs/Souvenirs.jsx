@@ -44,7 +44,7 @@ export default function Souvenirs() {
       <section className="rounded-[12px] bg-brand px-10 py-12 text-white">
         <div className="text-[11px] font-semibold uppercase tracking-wide text-white/70">Local souvenir storefront</div>
         <h1 className="mt-2 max-w-[620px] text-[34px] font-semibold leading-tight">Discover local crafts and artisan heritage</h1>
-        <p className="mt-3 max-w-[520px] text-[15px] text-white/80">Meet the makers, find regional treasures and take home a little of the places you love. Pay for them with your trip.</p>
+        <p className="mt-3 max-w-[520px] text-[15px] text-white/80">Meet the makers, find regional treasures and take home a little of the places you love. Shop independently and get your crafts delivered.</p>
       </section>
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
@@ -132,10 +132,10 @@ export default function Souvenirs() {
             <span className="text-sm text-muted">Souvenir subtotal</span>
             <span className="text-lg font-semibold text-ink">{taka(cart.subtotal)}</span>
           </div>
-          <Link to="/trips" className={`btn-primary mt-4 h-11 w-full ${cart.itemCount ? "" : "pointer-events-none opacity-50"}`} aria-disabled={!cart.itemCount}>
-            Continue to trip checkout →
+          <Link to="/souvenirs/checkout" className={`btn-primary mt-4 h-11 w-full ${cart.itemCount ? "" : "pointer-events-none opacity-50"}`} aria-disabled={!cart.itemCount}>
+            Continue to payment →
           </Link>
-          <p className="mt-2 text-center text-[11px] text-muted">Pay for your bag together with a trip. Collect it at the hotel.</p>
+          <p className="mt-2 text-center text-[11px] text-muted">Secure payment. Free delivery. No hotel booking required.</p>
         </aside>
       </div>
     </div>

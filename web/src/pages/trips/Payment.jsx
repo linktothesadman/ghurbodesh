@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import { Loading, ErrorNote } from "../../components/States";
@@ -8,7 +8,7 @@ import { useSession } from "../../lib/SessionContext";
 import { formatDate, taka } from "../../lib/format";
 
 const METHODS = [
-  ["card", "Card"],
+  ["card", "Stripe card"],
   ["mfs", "Mobile banking"],
   ["bank", "Bank"],
 ];
@@ -19,7 +19,7 @@ const START = {
   bank: { bankName: "", accountNumber: "", branch: "" },
 };
 const HINTS = {
-  card: "Demo gateway: any valid card is approved; a card number ending in 0002 is declined.",
+  card: "Stripe test mode: use 4242 4242 4242 4242. No real money is charged.",
   mfs: "Demo gateway: OTP 123456 approves the payment; any other OTP is declined.",
   bank: "Demo gateway: an account number ending in 0000 has insufficient balance.",
 };
@@ -39,10 +39,21 @@ export default function Payment() {
 
   const s = summary.data;
   const bag = s?.bag || { items: [], total: 0 };
-  const includeBag = withBag && bag.items.length > 0;
+  const includeBag = false;
   const total = (s?.total || 0) + (includeBag ? bag.total : 0);
   const set = (k) => (e) => setForm((f) => ({ ...f, [method]: { ...f[method], [k]: e.target.value } }));
   const field = (k) => ({ value: form[method][k], onChange: set(k), className: "input mt-1", required: true });
+
+  async function verifyStripe() {
+    setBusy(true);
+    try {
+      const res = await api("/api/payment/stripe/verify", { method: "POST", body: { bookingId } });
+      navigate(`/receipts/${res.receipt.transactionId}`, { replace: true, state: { justPaid: true } });
+    } catch (err) { setError(err); } finally { setBusy(false); }
+  }
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("stripe") === "success") verifyStripe();
+  }, [bookingId]);
 
   async function pay(e) {
     e.preventDefault();
@@ -50,6 +61,12 @@ export default function Payment() {
     setError(null);
     setDeclined(null);
     try {
+      if (method === "card") {
+        const checkout = await api("/api/payment/stripe/start", { method: "POST", body: { bookingId } });
+        if (checkout.verify) await verifyStripe();
+        else window.location.assign(checkout.url);
+        return;
+      }
       const res = await api("/api/payment/checkout", { method: "POST", body: { bookingId: s.bookingId, method, includeSouvenirs: includeBag, ...form[method] } });
       refreshCart();
       navigate(`/receipts/${res.receipt.transactionId}`, { state: { justPaid: true } });
@@ -89,12 +106,7 @@ export default function Payment() {
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-4">
-              {method === "card" && <>
-                <label className="col-span-2"><span className="text-xs text-muted">Cardholder name</span><input {...field("cardholderName")} placeholder="Rahim Uddin" autoComplete="cc-name" /></label>
-                <label className="col-span-2"><span className="text-xs text-muted">Card number</span><input {...field("cardNumber")} placeholder="4242 4242 4242 4242" inputMode="numeric" autoComplete="cc-number" /></label>
-                <label><span className="text-xs text-muted">Expiry (MM/YY)</span><input {...field("expiry")} placeholder="12/30" autoComplete="cc-exp" /></label>
-                <label><span className="text-xs text-muted">CVV</span><input {...field("cvv")} placeholder="123" inputMode="numeric" autoComplete="cc-csc" /></label>
-              </>}
+              {method === "card" && <p className="col-span-2 text-sm">Secure Stripe sandbox checkout. Enter test card details on Stripe. Room payment only; souvenirs remain in your bag.</p>}
               {method === "mfs" && <>
                 <label className="col-span-2"><span className="text-xs text-muted">Operator</span>
                   <select {...field("operator")}>{OPERATORS.map((o) => <option key={o}>{o}</option>)}</select>
@@ -145,7 +157,7 @@ export default function Payment() {
                 </div>
               ))}
             </div>
-            {bag.items.length > 0 && (
+            {false && (
               <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[8px] bg-panel p-3 text-[13px] text-ink-2">
                 <input type="checkbox" className="mt-0.5 accent-[var(--color-brand)]" checked={withBag} onChange={(e) => setWithBag(e.target.checked)} />
                 <span><span className="font-semibold text-ink">Add souvenirs from your bag</span><br />{bag.items.length} item{bag.items.length > 1 ? "s" : ""} · {taka(bag.total)}, collected at the hotel</span>

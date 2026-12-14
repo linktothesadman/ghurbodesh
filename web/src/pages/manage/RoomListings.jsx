@@ -16,8 +16,8 @@ const EMPTY = { roomName: "", roomType: "Suite", baseRate: "", guestCapacity: 2,
 // Property & Room Listing CRUD: create, edit, publish/unpublish and delete the rooms guests see
 export default function RoomListings() {
   const [params, setParams] = useSearchParams();
-  const hotels = useApi("/api/hotels");
-  const hotel = params.get("hotel") || hotels.data?.hotels?.find((h) => h.slug === "srimangal-tea-valley-resort")?.slug || hotels.data?.hotels?.[0]?.slug;
+  const hotels = useApi("/api/rooms/properties");
+  const hotel = hotels.data?.hotels?.find((h) => h.slug === params.get("hotel"))?.slug || hotels.data?.hotels?.find((h) => h.slug === "srimangal-tea-valley-resort")?.slug || hotels.data?.hotels?.[0]?.slug;
   const [filters, setFilters] = useState({ search: "", type: "all", status: "all" });
   const [search, setSearch] = useState("");
 
