@@ -156,7 +156,9 @@ find the booking and check the guest in. Cancelled bookings can't be checked in.
 | 8.3 | GET | /api/emails?limit= (every email, admins) |
 | 8.4 | POST | /api/emails/test `{ to }` (sends a test email and waits for the result, admins) |
 
-Emails (check-in codes, receipts, hotel decisions) are sent with the first service set in `.env`:
+Emails (check-in codes, receipts, hotel decisions) are sent with the first service set in `.env`. The easiest
+way to set one up is to double-click `set-email.bat` in the project folder (or run `python scripts/set_email.py`):
+it asks for the service, key and sender address, saves them in `api/.env` and sends a test email.
 
 1. **Brevo** (recommended, free for 300 emails a day): make an account at brevo.com, add and verify a sender
    address, create a key under *SMTP & API > API keys*, then set `BREVO_API_KEY=...` and
