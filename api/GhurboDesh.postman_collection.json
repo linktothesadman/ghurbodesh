@@ -407,10 +407,10 @@
                 "check-in"
               ]
             },
-            "description": "",
+            "description": "Online bookings need the guest's check-in code (482917 for the demo booking GD-7Q2K9A, valid on its arrival day).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idType\": \"NID\",\n  \"idNumber\": \"1995123456789\",\n  \"roomNumber\": \"101\"\n}",
+              "raw": "{\n  \"idType\": \"NID\",\n  \"idNumber\": \"1995123456789\",\n  \"roomNumber\": \"101\",\n  \"code\": \"482917\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1663,7 +1663,7 @@
           }
         },
         {
-          "name": "7.4 Email the check-in code again",
+          "name": "7.4 Email a new check-in code (403 until paid)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -1689,7 +1689,7 @@
                 "resend-code"
               ]
             },
-            "description": ""
+            "description": "Check-in codes are only sent for paid bookings, so this answers 403 for the unpaid booking made in 7.2."
           }
         },
         {

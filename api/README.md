@@ -86,7 +86,7 @@ Trips for the payment and review demo (signed in as Rahim Uddin, `rahim@example.
 | 1.2 | GET | /api/frontdesk/bookings/search?ref= or ?code= or ?phone= |
 | 1.3 | GET | /api/frontdesk/hotels/:hotelId/rooms?type=&status= |
 | 1.4 | POST | /api/frontdesk/bookings |
-| 1.5 | PUT | /api/frontdesk/bookings/:ref/check-in |
+| 1.5 | PUT | /api/frontdesk/bookings/:ref/check-in `{ idType, idNumber, roomNumber, code }` (`code` only for online bookings) |
 | 1.6 | PUT | /api/frontdesk/bookings/:ref/check-out |
 | 1.7 | GET | /api/checkin/:code (look up a booking by its 6-digit code) |
 | 1.8 | POST | /api/checkin `{ code, roomNumber?, idType?, idNumber? }` (confirmed → checked_in) |
@@ -140,13 +140,16 @@ routes answer 401; with a role that is not allowed, 403.
 | 7.1 | GET | /api/hotels/:idOrSlug/availability?checkIn=YYYY-MM-DD&checkOut=&guests= (price for the stay and rooms left per room type) |
 | 7.2 | POST | /api/bookings `{ hotel, roomType, checkInDate, checkOutDate, guests, phone, guestName? }` |
 | 7.3 | POST | /api/bookings/:bookingId/cancel (only unpaid bookings that are not checked in) |
-| 7.4 | POST | /api/bookings/:bookingId/resend-code (emails the check-in code again) |
+| 7.4 | POST | /api/bookings/:bookingId/resend-code (emails a new check-in code; paid bookings only) |
 
 Only verified hotels can be booked, for up to 30 nights, from today up to a year ahead. A room type is sold out
 when every room of that type at the hotel is taken by another confirmed or checked-in booking on any of the
-nights. A new booking gets a reference (`GD-XXXXXX`) and a random 6-digit check-in code, which is emailed to the
-traveller. The front desk types that code on the check-in screen (`/api/frontdesk/bookings/search?code=`) to
-find the booking and check the guest in. Cancelled bookings can't be checked in.
+nights. A new booking gets a reference (`GD-XXXXXX`). Once it is paid, a 6-digit check-in code (OTP) is emailed to
+the traveller and shown in their Inbox; it is valid for 10 minutes (`OTP_MINUTES` in `.env`), and "Send a new code"
+on My trips emails a fresh one. The front desk types that code on the check-in screen (`/api/checkin/:code`) to find
+the booking and check the guest in. Walk-ins booked at the desk need no code. Cancelled bookings can't be checked in.
+The seeded arrivals for today (GD-7Q2K9A code 482917, GD-M4XP2R code 731045, GD-K3NV7D code 264810) are paid and
+their codes work all day.
 
 ### Emails
 | # | Method | Endpoint |

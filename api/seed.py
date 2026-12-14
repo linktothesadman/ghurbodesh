@@ -207,6 +207,8 @@ def seed():
         for h in apps if h["approvalStatus"] != "pending"
     ])
     by_slug = {h["slug"]: h for h in created}
+    # The demo hotel manager runs the verified demo hotels (room listings are limited to a manager's own hotels)
+    db[USERS].update_one({"email": "manager@ghurbodesh.com"}, {"$set": {"managedHotels": [h["_id"] for h in created]}})
 
     for slug, rooms in ROOMS_FOR.items():
         db[ROOMS].insert_many([new_document(hotel=by_slug[slug]["_id"], roomNumber=number, type=kind, floor=floor, status="available")
@@ -219,9 +221,11 @@ def seed():
     inani = by_slug["inani-shore-resort"]
 
     def front_desk(ref, code, hotel, person, room_type, guests, from_day, stay, amount):
+        # Paid guests arriving on the front-desk screen; their check-in code works until the end of the arrival day
         user = people[person]
         return new_booking(bookingRef=ref, confirmationCode=code, hotel=hotel["_id"], user=user["_id"], guestName=person, phone=user["phone"],
-                           roomType=room_type, guests=guests, checkInDate=at(from_day), checkOutDate=at(from_day + stay), totalAmount=amount)
+                           roomType=room_type, guests=guests, checkInDate=at(from_day), checkOutDate=at(from_day + stay), totalAmount=amount,
+                           paymentStatus="paid", paidAt=at(-1), otpExpiresAt=(at(from_day + 1)).timestamp())
 
     db[BOOKINGS].insert_many([
         front_desk("GD-7Q2K9A", "482917", inani, "Nusrat Jahan", "Deluxe", 2, 0, 2, 19000),

@@ -1,10 +1,13 @@
-"""Check-in codes (OTP): a new 6-digit code is emailed after payment and is valid for 2 minutes."""
+"""Check-in codes (OTP): a new 6-digit code is emailed after payment and is valid for OTP_MINUTES (10 by default)."""
+import os
 import secrets
 import time
 from database import BOOKINGS, db
 from errors import ApiError
 from mailer import send_mail
 from pymongo.errors import DuplicateKeyError
+
+OTP_MINUTES = int(os.getenv("OTP_MINUTES") or 10)
 
 
 def issue_otp(booking, email):
@@ -25,7 +28,7 @@ def issue_otp(booking, email):
                 },
                 {"$set": {
                     "confirmationCode": code,
-                    "otpExpiresAt": time.time() + 120
+                    "otpExpiresAt": time.time() + OTP_MINUTES * 60
                 }}
             )
         except DuplicateKeyError:
@@ -40,18 +43,24 @@ def issue_otp(booking, email):
             f"<h2>Check-in verification</h2>"
             f"<p>Booking: {booking['bookingRef']}</p>"
             f"<h1 style='color:#176b50;letter-spacing:8px'>{code}</h1>"
-            f"<p>This OTP expires in 2 minutes.</p>"
+            f"<p>This OTP expires in {OTP_MINUTES} minutes.</p>"
             f"<p>Request a new OTP from My trips if it expires.</p>",
             kind="booking_confirmation",
             booking=booking["_id"],
             wait=True
         )
-        if not delivery or delivery.get("status") != "sent":
+        # "not_sent" means no email service is set up: the code is still in the in-app inbox (/inbox)
+        if not delivery or delivery.get("status") == "failed":
             raise ApiError(502, "OTP email delivery failed. Request a new OTP.")
-        print("[OTP] Check-in OTP delivered successfully", flush=True)
+        print(f"[OTP] Check-in OTP for {booking['bookingRef']} {'emailed' if delivery['status'] == 'sent' else 'saved in the inbox'}", flush=True)
         return
 
     raise ApiError(503, "Could not generate OTP. Try again.")
+
+
+def otp_valid(booking):
+    """True when the booking's current check-in code has not expired."""
+    return booking.get("otpExpiresAt", 0) > time.time()
 
 
 def validate_otp(booking):
@@ -61,5 +70,5 @@ def validate_otp(booking):
     if booking.get("status") != "confirmed":
         raise ApiError(409, "Booking is not eligible for check-in")
 
-    if booking.get("otpExpiresAt", 0) <= time.time():
+    if not otp_valid(booking):
         raise ApiError(410, "OTP expired. Request a new OTP from My trips.")

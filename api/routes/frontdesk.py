@@ -8,6 +8,7 @@ from errors import ApiError
 from helpers import arg, body, day_range, find_hotel, reply
 from models import booking as booking_model
 from services.checkin import check_id, check_in_booking, check_out_booking
+from services.otp import validate_otp
 
 bp = Blueprint("frontdesk", __name__)
 
@@ -105,8 +106,9 @@ def _booking_by_ref(ref):
 
 @bp.put("/bookings/<ref>/check-in")
 def check_in(ref):
-    """API 1.5  PUT /api/frontdesk/bookings/:ref/check-in
-    Verifies the guest's ID, assigns a room and marks the booking as checked in."""
+    """API 1.5  PUT /api/frontdesk/bookings/:ref/check-in   { idType, idNumber, roomNumber, code? }
+    Verifies the guest's ID, assigns a room and marks the booking as checked in.
+    Online bookings must be paid and need the guest's current check-in code; walk-ins do not."""
     data = body()
     id_type, id_number, room_number = data.get("idType"), data.get("idNumber"), data.get("roomNumber")
     check_id(id_type, id_number)
@@ -114,10 +116,12 @@ def check_in(ref):
         raise ApiError(400, "roomNumber is required")
     booking = _booking_by_ref(ref)
     if booking.get("source") == "online":
-        raise ApiError(403, "Online guests must use OTP check-in")
-    if booking.get("paymentStatus") != "paid":
-        raise ApiError(403, "Payment required before check-in")
+        # Online guests pay first and show the check-in code (OTP) emailed to them
+        validate_otp(booking)
+        if str(data.get("code") or "").strip() != booking.get("confirmationCode"):
+            raise ApiError(403, "Enter the guest's check-in code (code) to check in an online booking")
     check_in_booking(booking, id_type, id_number, room_number)
+    db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$unset": {"otpExpiresAt": 1}})
     return reply(message=f"{booking['guestName']} checked in to room {booking['room']['roomNumber']}", booking=booking_model.to_json(booking))
 
 
