@@ -44,7 +44,7 @@ With your own MongoDB you can also run the steps separately: `python seed.py` (w
 | `auth.py` | Passwords, JWT tokens, `@require_user` and `@require_role(...)` |
 | `helpers.py` | Shared helpers: `reply(...)`, `body()`, `find_hotel(...)`, `day_range(...)`, `find_own_booking(...)` |
 | `errors.py` | `ApiError(status, message)`: raise it anywhere to answer `{ "success": false, "message": ... }` |
-| `mailer.py` | Emails to owners and travellers (Brevo or Resend email API, or SMTP, from `.env`); every email is also saved for the in-app inbox |
+| `mailer.py` | Emails to owners and travellers (sent through Gmail with the SMTP settings in `.env`); every email is also saved for the in-app inbox |
 | `mongodb.py` | Downloads the MongoDB server program the first time |
 | `seed.py` | The demo data |
 | `models/` | One file per collection: its fields, defaults and checks (`schema.py` is the small checker they use) |
@@ -156,14 +156,16 @@ find the booking and check the guest in. Cancelled bookings can't be checked in.
 | 8.3 | GET | /api/emails?limit= (every email, admins) |
 | 8.4 | POST | /api/emails/test `{ to }` (sends a test email and waits for the result, admins) |
 
-Emails (check-in codes, receipts, hotel decisions) are sent with the first service set in `.env`:
+Emails (check-in codes, receipts, hotel decisions) are sent through Gmail. In your Google account turn on
+2-Step Verification, make an app password at myaccount.google.com/apppasswords, then set in `api/.env`:
 
-1. **Brevo** (recommended, free for 300 emails a day): make an account at brevo.com, add and verify a sender
-   address, create a key under *SMTP & API > API keys*, then set `BREVO_API_KEY=...` and
-   `MAIL_FROM=GhurboDesh <your-verified-address>`.
-2. **Resend**: `RESEND_API_KEY=...` (without your own domain it only delivers to the address you signed up with;
-   use `MAIL_FROM=GhurboDesh <onboarding@resend.dev>`).
-3. **SMTP**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (Gmail works with an app password).
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=yourname@gmail.com
+SMTP_PASS=the16letterapppassword
+MAIL_FROM=GhurboDesh <yourname@gmail.com>
+```
 
 Every email is saved in the `emails` collection with its delivery status (`sent`, `failed`, or `not_sent` when
 no service is set up), and is printed in the terminal when it is not sent. Travellers can read theirs on the

@@ -31,7 +31,7 @@ export default function Inbox() {
       {data && !data.service.configured && (
         <div className="flex items-start gap-3 rounded-[8px] border border-line bg-panel px-5 py-3 text-sm text-ink-2">
           <Icon name="mail" size={18} className="mt-0.5 text-brand" />
-          <span>No email service is set up on this server, so emails are kept here instead of being delivered. Set <code>BREVO_API_KEY</code> (or <code>RESEND_API_KEY</code>) in <code>api/.env</code> to send them for real.</span>
+          <span>No email service is set up on this server, so emails are kept here instead of being delivered. Set the Gmail settings (<code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>) in <code>api/.env</code> to send them for real.</span>
         </div>
       )}
 

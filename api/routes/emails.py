@@ -17,7 +17,7 @@ from mailer import provider, send_mail, sender
 
 bp = Blueprint("emails", __name__)
 
-NAMES = {"brevo": "Brevo email API", "resend": "Resend email API", "smtp": "SMTP"}
+NAMES = {"smtp": "Gmail (SMTP)"}
 
 
 @bp.get("/mine")
