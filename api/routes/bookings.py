@@ -1,4 +1,3 @@
-from services.otp import issue_otp
 """Bookings of the signed-in traveller: book a room, see trips, cancel, get the check-in code again.
 
     POST /api/bookings                      book a room (emails the 6-digit check-in code)
@@ -17,6 +16,7 @@ from models import booking as booking_model
 from models.booking import DONE
 from routes.reviews import review_eligibility
 from services.booking import (cancellation_email, check_dates, confirmation_email, is_bd_mobile, room_options, rooms_left)
+from services.otp import issue_otp
 
 bp = Blueprint("bookings", __name__)
 
@@ -76,7 +76,7 @@ def create_booking():
 
     email = {"to": user.get("email")}
     populate(booking, "hotel", HOTELS, ["name", "slug", "district", "address", "checkInTime", "checkOutTime"])
-    return reply(201, message=f"Booking created. Complete payment to receive your check-in OTP.",
+    return reply(201, message="Booking created. Complete payment to receive your check-in OTP.",
                  booking=booking_model.to_json(booking), emailedTo=email["to"])
 
 

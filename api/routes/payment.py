@@ -1,8 +1,7 @@
-from services.otp import issue_otp
 """Demo Payment Gateway & Receipt Generator.   /api/payment
 
 No real money moves: the mock gateway approves or declines based on these test details:
-    card: any valid card; a number ending in 0002 is declined
+    card: paid on Stripe's test checkout page (needs STRIPE_SECRET_KEY=sk_test_... in .env)
     mfs:  bKash / Nagad / Rocket / Upay; OTP 123456 approves, anything else is declined
     bank: any account; an account ending in 0000 has insufficient balance
 Souvenirs in the guest's bag can be added to the bill when they pay.
@@ -24,6 +23,7 @@ from helpers import body, find_own_booking, reply
 from mailer import send_mail
 from models.booking import nights as nights_of
 from models.review import round_half_up
+from services.otp import issue_otp
 
 bp = Blueprint("payment", __name__)
 
@@ -307,12 +307,11 @@ def stripe_start():
         raise ApiError(409, "Checkout already in progress")
     from decimal import Decimal, ROUND_HALF_UP
     amount = int((Decimal(str(total(bill_lines(booking)))) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    from flask import request
     origin = f"http://localhost:{config.PORT}"
     path = f"/trips/{booking['_id']}/pay"
     try:
         session = client.v1.checkout.sessions.create({"mode": "payment", "allowed_payment_method_types": ["card"], "line_items": [{"price_data": {"currency": "bdt", "unit_amount": amount, "product_data": {"name": f"GhurboDesh booking {booking['bookingRef']}"}}, "quantity": 1}], "success_url": origin + path + "?stripe=success", "cancel_url": origin + path + "?stripe=cancel", "metadata": {"booking": str(booking["_id"]), "user": str(g.user["_id"]) }}, options={"idempotency_key": lock})
-    except Exception as e:
+    except Exception:
         import traceback
         traceback.print_exc()
         db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$unset": {"stripeLock": 1}})

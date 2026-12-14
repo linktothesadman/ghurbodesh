@@ -1,4 +1,4 @@
-
+"""Check-in codes (OTP): a new 6-digit code is emailed after payment and is valid for 2 minutes."""
 import secrets
 import time
 from database import BOOKINGS, db

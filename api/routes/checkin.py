@@ -1,4 +1,3 @@
-from services.otp import validate_otp
 """Check-in by the 6-digit confirmation code (hotel staff).   /api/checkin"""
 import re
 
@@ -9,6 +8,7 @@ from errors import ApiError
 from helpers import body, reply
 from models import booking as booking_model
 from services.checkin import check_in_booking, check_out_booking
+from services.otp import validate_otp
 
 bp = Blueprint("checkin", __name__)
 
