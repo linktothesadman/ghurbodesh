@@ -16,7 +16,7 @@ from models import booking as booking_model
 from models.booking import DONE
 from routes.reviews import review_eligibility
 from services.booking import (cancellation_email, check_dates, confirmation_email, is_bd_mobile, room_options, rooms_left)
-from services.otp import issue_otp
+from services.otp import OTP_MINUTES, issue_otp
 
 bp = Blueprint("bookings", __name__)
 
@@ -149,12 +149,12 @@ def cancel_booking(booking_id):
 
 @bp.post("/<booking_id>/resend-code")
 def resend_code(booking_id):
-    """POST /api/bookings/:bookingId/resend-code   Emails the check-in code again."""
+    """POST /api/bookings/:bookingId/resend-code   Emails a new check-in code (the previous one stops working)."""
     booking = find_own_booking(booking_id, g.user)
     if booking["status"] != "confirmed":
         raise ApiError(409, f"The check-in code is only needed before check-in; this booking is {booking['status'].replace('_', ' ')}")
     issue_otp(booking, booking.get("guestEmail") or g.user.get("email"))
-    return reply(message="New OTP sent. Valid for 2 minutes.")
+    return reply(message=f"New check-in code sent to {booking.get('guestEmail') or g.user.get('email')}. It is valid for {OTP_MINUTES} minutes; only the newest code works.")
 
 
 # GET /api/bookings/:bookingId/review-eligibility

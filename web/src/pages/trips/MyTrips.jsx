@@ -16,6 +16,15 @@ export default function MyTrips() {
   const { data, error, loading, reload } = useApi(`/api/bookings/mine?u=${userId}`);
   const [notice, setNotice] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  const [sending, setSending] = useState(null); // booking whose new check-in code is being emailed
+  // Emailing through Gmail takes a few seconds: show it, and ignore more clicks so an older code isn't replaced twice
+  const sendCode = (b) => {
+    if (sending) return;
+    setSending(b.bookingRef); setNotice(null);
+    api(`/api/bookings/${b.bookingRef}/resend-code`, { method: "POST" })
+      .then((r) => setNotice({ text: r.message, inbox: true }), (err) => setNotice({ text: err.message, error: true }))
+      .finally(() => setSending(null));
+  };
 
   return (
     <div className="space-y-6">
@@ -45,8 +54,7 @@ export default function MyTrips() {
       {data && (data.bookings.length ? (
         <div className="space-y-4">
           {data.bookings.map((b) => <TripCard key={b._id} b={b} onCancel={() => setCancelling(b)}
-            onResend={() => api(`/api/bookings/${b.bookingRef}/resend-code`, { method: "POST" })
-              .then((r) => setNotice({ text: r.message, inbox: true }), (err) => setNotice({ text: err.message, error: true }))} />)}
+            sending={sending === b.bookingRef} onResend={() => sendCode(b)} />)}
         </div>
       ) : <Empty title="No trips yet">Pick a hotel and book a room: your bookings show up here.</Empty>)}
 
@@ -81,7 +89,7 @@ function CancelDialog({ b, onClose, onDone }) {
   );
 }
 
-function TripCard({ b, onCancel, onResend }) {
+function TripCard({ b, onCancel, onResend, sending }) {
   const upcoming = b.status === "confirmed";
   return (
     <article className="card flex flex-col gap-5 p-6 md:flex-row md:items-center">
@@ -112,7 +120,9 @@ function TripCard({ b, onCancel, onResend }) {
           <div className="mt-1 text-xs text-muted">
             {b.paymentStatus === "paid" ? (
               <>Check-in code (OTP) is in your email, valid for 10 minutes.
-                <button className="ml-2 font-semibold text-brand hover:underline" onClick={onResend}>Send a new code</button></>
+                <button className="ml-2 font-semibold text-brand hover:underline disabled:cursor-wait disabled:text-muted disabled:no-underline" onClick={onResend} disabled={sending}>
+                  {sending ? "Sending…" : "Send a new code"}
+                </button></>
             ) : "Pay to receive your check-in code (OTP)."}
           </div>
         )}
