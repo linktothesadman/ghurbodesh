@@ -16,6 +16,8 @@ const styles = {
   sending: ["Sending", "bg-pending-soft text-pending"],
   failed: ["Not delivered", "bg-rejected-soft text-rejected"],
   not_sent: ["Inbox only", "bg-neutral-soft text-neutral-ink"],
+  active: ["Active", "bg-verified-soft text-verified"],
+  disabled: ["Disabled", "bg-rejected-soft text-rejected"],
 };
 
 export default function StatusBadge({ status, className = "" }) {

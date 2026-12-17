@@ -24,10 +24,12 @@ function nights(b) {
 }
 
 export default function CheckIn() {
-  const hotels = useApi("/api/hotels");
+  // Only the hotels this account works at (front-desk staff: the ones their hotel manager assigned)
+  const hotels = useApi("/api/frontdesk/hotels");
   const [hotel, setHotel] = useState(() => localStorage.getItem(HOTEL_KEY) || "");
   useEffect(() => {
-    if (!hotel && hotels.data?.hotels.length) setHotel(hotels.data.hotels[0].slug);
+    const list = hotels.data?.hotels;
+    if (list?.length && !list.some((h) => h.slug === hotel)) setHotel(list[0].slug);
   }, [hotel, hotels.data]);
   useEffect(() => { if (hotel) localStorage.setItem(HOTEL_KEY, hotel); }, [hotel]);
 
@@ -104,6 +106,11 @@ export default function CheckIn() {
         </label>
       </div>
       <ErrorNote error={hotels.error} onRetry={hotels.reload} />
+      {hotels.data && !hotels.data.hotels.length && (
+        <div className="rounded-[8px] border border-line bg-panel px-5 py-4 text-sm text-ink-2">
+          No hotel is assigned to your account yet. Ask your hotel manager to add you to their hotel.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
@@ -149,7 +156,7 @@ export default function CheckIn() {
                   </span>
                 </Detail>
                 <Detail label="Room">{booking.room?.roomNumber ? `Room ${booking.room.roomNumber}` : "Not assigned"}</Detail>
-                <Detail label="Checked in at">{booking.checkedInAt ? `${formatDate(booking.checkedInAt)}, ${formatTime(booking.checkedInAt)}` : "—"}</Detail>
+                <Detail label="Checked in at">{booking.checkedInAt ? `${formatDate(booking.checkedInAt)}, ${formatTime(booking.checkedInAt)}${booking.checkedInBy?.name ? ` by ${booking.checkedInBy.name}` : ""}` : "—"}</Detail>
                 <Detail label="ID verified">{booking.idDocument?.verified ? `${booking.idDocument.idType} ${booking.idDocument.idNumber}` : "Not yet"}</Detail>
               </div>
 

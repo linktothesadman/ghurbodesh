@@ -10,6 +10,9 @@ Python (Flask) + MongoDB backend for GhurboDesh. Features so far:
 - **Property & Room Listings** (`/api/rooms`): hotel managers create, edit, publish and delete room listings
 - **Local Souvenir Storefront** (`/api/souvenirs`, `/api/cart`): browse crafts, keep a bag, pay for it with a booking
 - **Wishlist & Destination Planner** (`/api/sites`, `/api/wishlist`): save hotels and heritage sites, planned by district
+- **Staff Account Delegation** (`/api/staff`): hotel managers create front-desk accounts and pick the hotels each one
+  works at. Front-desk staff only see and check in bookings at those hotels, and never see payment details, prices or
+  room settings. A manager can disable an account (it is signed out at once) or remove it.
 
 ## Run it
 The easiest way is `run-demo.bat` on Windows or `python3 scripts/start.py` in the project folder, see the main
@@ -91,6 +94,11 @@ Trips for the payment and review demo (signed in as Rahim Uddin, `rahim@example.
 | 1.7 | GET | /api/checkin/:code (look up a booking by its 6-digit code) |
 | 1.8 | POST | /api/checkin `{ code, roomNumber?, idType?, idNumber? }` (confirmed → checked_in) |
 | 1.9 | POST | /api/checkin/checkout `{ code }` |
+| 1.10 | GET | /api/frontdesk/hotels (the hotels this front-desk account works at) |
+| S.1 | GET | /api/staff (manager: my front-desk staff and the hotels I can assign) |
+| S.2 | POST | /api/staff `{ name, email, phone?, password, hotels: [hotelId] }` |
+| S.3 | PATCH | /api/staff/:id `{ name?, phone?, hotels?, active?, password? }` |
+| S.4 | DELETE | /api/staff/:id |
 | 2.1 | GET | /api/hotels?district=&minStars=&maxPrice=&amenity=&sort= |
 | 2.2 | GET | /api/hotels/compare?ids=id1,id2[,id3] (IDs or slugs, 2 to 3 hotels; `?hotels=` also works) |
 | 2.3 | GET | /api/hotels/:idOrSlug |

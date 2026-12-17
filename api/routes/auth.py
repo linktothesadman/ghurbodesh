@@ -52,6 +52,8 @@ def login():
     user = db[USERS].find_one({"email": str(email).lower().strip()})
     if not user or not user_model.check_password(user, password):
         raise ApiError(401, "Wrong email or password")
+    if user.get("active") is False:
+        raise ApiError(403, "This account has been disabled. Ask your hotel manager.")
     t = now()
     db[USERS].update_one({"_id": user["_id"]}, {"$set": {"lastLoginAt": t, "updatedAt": t}})
     user.update(lastLoginAt=t, updatedAt=t)

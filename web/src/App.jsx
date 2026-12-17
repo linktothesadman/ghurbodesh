@@ -20,6 +20,7 @@ import Souvenirs from "./pages/souvenirs/Souvenirs";
 import SouvenirCheckout from "./pages/souvenirs/SouvenirCheckout";
 import MyOrders from "./pages/souvenirs/MyOrders";
 import RoomListings from "./pages/manage/RoomListings";
+import Staff from "./pages/manage/Staff";
 import Explore from "./pages/explore/Explore";
 import Wishlist from "./pages/explore/Wishlist";
 import DemoGuide from "./pages/DemoGuide";
@@ -63,6 +64,7 @@ export default function App() {
       <Route path="manage" element={<RequireAuth roles={["hotel_manager", "admin"]}><ManagerLayout /></RequireAuth>}>
         <Route index element={<Navigate to="rooms" replace />} />
         <Route path="rooms" element={<RoomListings />} />
+        <Route path="staff" element={<Staff />} />
       </Route>
 
       <Route path="frontdesk" element={<RequireAuth roles={STAFF_ROLES}><StaffLayout /></RequireAuth>}>

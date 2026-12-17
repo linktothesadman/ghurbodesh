@@ -24,6 +24,7 @@ const SECTIONS = [
     title: "Hotel staff (front desk or hotel manager account)",
     screens: [
       ["Front-desk check-in", "/frontdesk", "Enter 482917 (Nusrat Jahan, paid, arrives today) or the code emailed after paying. Check in, then check out to let the guest review."],
+      ["Front-desk staff (hotel manager)", "/manage/staff", "Create a receptionist account, pick its hotels, disable or remove it. Staff only see check-in for their hotels."],
       ["Room listings (hotel manager)", "/manage/rooms", "Create, edit, publish and delete rooms. Published rooms set the prices travellers see."],
     ],
   },

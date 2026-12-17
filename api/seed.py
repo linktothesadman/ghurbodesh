@@ -209,6 +209,9 @@ def seed():
     by_slug = {h["slug"]: h for h in created}
     # The demo hotel manager runs the verified demo hotels (room listings are limited to a manager's own hotels)
     db[USERS].update_one({"email": "manager@ghurbodesh.com"}, {"$set": {"managedHotels": [h["_id"] for h in created]}})
+    # ...and delegated the demo front-desk account to them (Staff Account Delegation)
+    db[USERS].update_one({"email": "frontdesk@ghurbodesh.com"}, {"$set": {"assignedHotels": [h["_id"] for h in created], "active": True,
+                                                                         "createdBy": people["Ayesha Siddiqua"]["_id"]}})
 
     for slug, rooms in ROOMS_FOR.items():
         db[ROOMS].insert_many([new_document(hotel=by_slug[slug]["_id"], roomNumber=number, type=kind, floor=floor, status="available")

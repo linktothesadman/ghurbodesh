@@ -1,7 +1,7 @@
 """Feature 01: Front-Desk Check-In (hotel staff).   /api/frontdesk"""
 import re
 
-from flask import Blueprint
+from flask import Blueprint, g
 
 from database import BOOKINGS, DAY, HOTELS, ROOMS, db, dhaka_date, populate
 from errors import ApiError
@@ -9,15 +9,29 @@ from helpers import arg, body, day_range, find_hotel, reply
 from models import booking as booking_model
 from services.checkin import check_id, check_in_booking, check_out_booking
 from services.otp import validate_otp
+from services.staff import hotel_query, hotels_for, require_hotel_access
 
 bp = Blueprint("frontdesk", __name__)
+
+
+@bp.get("/hotels")
+def my_hotels():
+    """GET /api/frontdesk/hotels   The hotels this account works at (front-desk staff: the ones their manager assigned)."""
+    hotels = hotels_for(g.user)
+    return reply(count=len(hotels), hotels=hotels)
+
+
+def staff_hotel(hotel_id):
+    hotel = find_hotel(hotel_id)
+    require_hotel_access(g.user, hotel["_id"])
+    return hotel
 
 
 @bp.get("/hotels/<hotel_id>/arrivals")
 def get_arrivals(hotel_id):
     """API 1.1  GET /api/frontdesk/hotels/:hotelId/arrivals?date=YYYY-MM-DD
     Lists the guests expected to arrive at a hotel on a given day (default: today)."""
-    hotel = find_hotel(hotel_id)
+    hotel = staff_hotel(hotel_id)
     start, end = day_range(arg("date") or None)
     query = {"hotel": hotel["_id"], "checkInDate": {"$gte": start, "$lt": end}}
     if arg("status"):
@@ -29,7 +43,7 @@ def get_arrivals(hotel_id):
         "checkedIn": sum(1 for b in bookings if b["status"] == "checked_in"),
         "pending": sum(1 for b in bookings if b["status"] == "confirmed"),
     }
-    return reply(hotel=hotel["name"], date=dhaka_date(start), summary=summary, arrivals=[booking_model.to_json(b) for b in bookings])
+    return reply(hotel=hotel["name"], date=dhaka_date(start), summary=summary, arrivals=[booking_model.staff_json(b) for b in bookings])
 
 
 @bp.get("/bookings/search")
@@ -40,19 +54,20 @@ def search_booking():
     if not ref and not code and not phone:
         raise ApiError(400, "Provide a booking ref, confirmation code or phone number")
     query = {"bookingRef": ref.upper()} if ref else {"confirmationCode": code.strip()} if code else {"phone": phone}
+    query.update(hotel_query(g.user))  # only bookings at this account's hotels
     bookings = list(db[BOOKINGS].find(query).sort("checkInDate", -1))
     if not bookings:
         raise ApiError(404, "No booking found")
     populate(bookings, "hotel", HOTELS, ["name", "slug", "district", "checkInTime"])
     populate(bookings, "room", ROOMS, ["roomNumber", "type", "floor"])
-    return reply(count=len(bookings), bookings=[booking_model.to_json(b) for b in bookings])
+    return reply(count=len(bookings), bookings=[booking_model.staff_json(b) for b in bookings])
 
 
 @bp.get("/hotels/<hotel_id>/rooms")
 def get_rooms(hotel_id):
     """API 1.3  GET /api/frontdesk/hotels/:hotelId/rooms?type=Deluxe&status=available
     The room board, so the receptionist can pick a room to assign."""
-    hotel = find_hotel(hotel_id)
+    hotel = staff_hotel(hotel_id)
     query = {"hotel": hotel["_id"], "status": arg("status") or "available"}
     if arg("type"):
         query["type"] = arg("type")
@@ -79,7 +94,7 @@ def create_walk_in():
         raise ApiError(400, "nights must be a whole number of at least 1")
     nights = int(nights)
 
-    hotel = find_hotel(hotel_key)
+    hotel = staff_hotel(hotel_key)
     rt = next((r for r in hotel.get("roomTypes", []) if r["type"].lower() == str(room_type).lower()), None)
     if not rt:
         raise ApiError(400, f'{hotel["name"]} has no room type "{room_type}"')
@@ -94,13 +109,14 @@ def create_walk_in():
         checkInDate=start, checkOutDate=start + nights * DAY, source="walk-in", totalAmount=rt["pricePerNight"] * nights,
     )
     db[BOOKINGS].insert_one(booking)
-    return reply(201, message="Walk-in booking created", booking=booking_model.to_json(booking))
+    return reply(201, message="Walk-in booking created", booking=booking_model.staff_json(booking))
 
 
 def _booking_by_ref(ref):
     booking = db[BOOKINGS].find_one({"bookingRef": ref.upper()})
     if not booking:
         raise ApiError(404, "Booking not found")
+    require_hotel_access(g.user, booking["hotel"])
     return booking
 
 
@@ -122,7 +138,7 @@ def check_in(ref):
             raise ApiError(403, "Enter the guest's check-in code (code) to check in an online booking")
     check_in_booking(booking, id_type, id_number, room_number)
     db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$unset": {"otpExpiresAt": 1}})
-    return reply(message=f"{booking['guestName']} checked in to room {booking['room']['roomNumber']}", booking=booking_model.to_json(booking))
+    return reply(message=f"{booking['guestName']} checked in to room {booking['room']['roomNumber']}", booking=booking_model.staff_json(booking))
 
 
 @bp.put("/bookings/<ref>/check-out")
@@ -131,4 +147,4 @@ def check_out(ref):
     Closes the stay and sends the room to housekeeping."""
     booking = _booking_by_ref(ref)
     check_out_booking(booking)
-    return reply(message=f"{booking['guestName']} checked out; room sent for cleaning", booking=booking_model.to_json(booking))
+    return reply(message=f"{booking['guestName']} checked out; room sent for cleaning", booking=booking_model.staff_json(booking))

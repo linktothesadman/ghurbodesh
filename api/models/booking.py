@@ -61,3 +61,15 @@ def to_json(booking):
     out["nights"] = nights(booking)
     out["amountDue"] = (booking.get("totalAmount") or 0) + (booking.get("souvenirTotal") or 0)
     return out
+
+
+PAYMENT_INTERNALS = ("stripeLock", "stripeSession", "stripeAmount")
+
+
+def staff_json(booking):
+    """to_json for front-desk staff: without the online payment's internal details."""
+    out = to_json(booking)
+    if isinstance(out, dict):
+        for key in PAYMENT_INTERNALS:
+            out.pop(key, None)
+    return out

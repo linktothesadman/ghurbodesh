@@ -1,7 +1,7 @@
 """Check-in by the 6-digit confirmation code (hotel staff).   /api/checkin"""
 import re
 
-from flask import Blueprint
+from flask import Blueprint, g
 
 from database import BOOKINGS, HOTELS, ROOMS, db, populate
 from errors import ApiError
@@ -9,6 +9,7 @@ from helpers import body, reply
 from models import booking as booking_model
 from services.checkin import check_in_booking, check_out_booking
 from services.otp import validate_otp
+from services.staff import require_hotel_access
 
 bp = Blueprint("checkin", __name__)
 
@@ -24,6 +25,7 @@ def find_by_code(code):
     booking = db[BOOKINGS].find_one({"confirmationCode": code})
     if not booking:
         raise ApiError(404, "No booking matches this confirmation code")
+    require_hotel_access(g.user, booking["hotel"])  # staff only see bookings at their own hotels
     return booking
 
 
@@ -36,7 +38,7 @@ def lookup(code):
         validate_otp(booking)
     populate(booking, "hotel", HOTELS, ["name", "slug", "district", "checkInTime", "checkOutTime"])
     populate(booking, "room", ROOMS, ["roomNumber", "type", "floor"])
-    return reply(booking=booking_model.to_json(booking))
+    return reply(booking=booking_model.staff_json(booking))
 
 
 @bp.post("")
@@ -52,7 +54,7 @@ def check_in():
         {"$unset": {"otpExpiresAt": 1}}
     )
     where = f" to room {booking['room']['roomNumber']}" if booking.get("room") else ""
-    return reply(message=f"{booking['guestName']} checked in{where}", booking=booking_model.to_json(booking))
+    return reply(message=f"{booking['guestName']} checked in{where}", booking=booking_model.staff_json(booking))
 
 
 @bp.post("/checkout")
@@ -61,4 +63,4 @@ def check_out():
     Checks the guest out and sends the room for cleaning."""
     booking = find_by_code(read_code(body().get("code")))
     check_out_booking(booking)
-    return reply(message=f"{booking['guestName']} checked out", booking=booking_model.to_json(booking))
+    return reply(message=f"{booking['guestName']} checked out", booking=booking_model.staff_json(booking))
