@@ -31,3 +31,7 @@ MAIL_FROM = os.getenv("MAIL_FROM") or "GhurboDesh <no-reply@ghurbodesh.test>"
 # The website: the built React app (made by the launcher, or "npm run build" in web/)
 WEB_DIST = API_DIR.parent / "web" / "dist"
 
+
+# GhurboBot AI Travel Assistant
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")

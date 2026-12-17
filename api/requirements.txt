@@ -6,3 +6,5 @@ PyJWT>=2.8,<3
 waitress>=3.0,<4
 python-dotenv>=1.0,<2
 stripe>=17,<18
+groq==1.7.0
+Pillow>=11,<13

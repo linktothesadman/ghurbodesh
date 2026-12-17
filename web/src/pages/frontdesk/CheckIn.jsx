@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { useEffect, useState } from "react";
 import CodeInput from "../../components/CodeInput";
 import StatusBadge from "../../components/StatusBadge";
@@ -24,16 +25,19 @@ function nights(b) {
 }
 
 export default function CheckIn() {
+  const { t } = useLanguage();
   // Only the hotels this account works at (front-desk staff: the ones their hotel manager assigned)
   const hotels = useApi("/api/frontdesk/hotels");
   const [hotel, setHotel] = useState(() => localStorage.getItem(HOTEL_KEY) || "");
   useEffect(() => {
-    const list = hotels.data?.hotels;
-    if (list?.length && !list.some((h) => h.slug === hotel)) setHotel(list[0].slug);
+    if (!hotels.data) return;
+    const allowed = hotels.data.hotels || [];
+    if (!allowed.some((h) => h.slug === hotel)) setHotel(allowed[0]?.slug || "");
   }, [hotel, hotels.data]);
   useEffect(() => { if (hotel) localStorage.setItem(HOTEL_KEY, hotel); }, [hotel]);
 
-  const arrivals = useApi(hotel ? `/api/frontdesk/hotels/${hotel}/arrivals${qs({ date: todayISO() })}` : null);
+  const authorizedHotel = hotels.data?.hotels?.some(h => h.slug === hotel);
+  const arrivals = useApi(hotel && authorizedHotel ? `/api/frontdesk/hotels/${hotel}/arrivals${qs({ date: todayISO() })}` : null);
 
   const [code, setCode] = useState("");
   const [booking, setBooking] = useState(null);
@@ -46,7 +50,7 @@ export default function CheckIn() {
   const [done, setDone] = useState(null);
 
   const rooms = useApi(booking?.status === "confirmed" && booking.hotel?.slug
-    ? `/api/frontdesk/hotels/${booking.hotel.slug}/rooms${qs({ type: booking.roomType, status: "available" })}` : null);
+    ? `/api/frontdesk/hotels/${booking.hotel.slug}/rooms${qs({ type: booking.inventoryType || booking.roomType, status: "available" })}` : null);
 
   const reset = () => {
     setCode(""); setBooking(null); setLookupError(null); setActionError(null); setDone(null);
@@ -93,14 +97,15 @@ export default function CheckIn() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-6">
         <div>
-          <div className="eyebrow">Front desk</div>
-          <h2 className="page-title mt-1">Guest check-in</h2>
+          <div className="eyebrow">{t("Front desk")}</div>
+          <h2 className="page-title mt-1">{t("Guest check-in")}</h2>
           <p className="mt-1 text-[15px] text-muted">Enter the guest’s 6-digit check-in code (OTP) to verify their booking.</p>
         </div>
         <label className="w-[300px]">
-          <span className="text-xs text-muted">Hotel</span>
-          <select className="input mt-1" value={hotel} onChange={(e) => { setHotel(e.target.value); reset(); }}>
-            {!hotels.data && <option>Loading hotels…</option>}
+          <span className="text-xs text-muted">{t("Hotel")}</span>
+          <select className="input mt-1" value={hotel} disabled={looking || busy || !hotels.data?.hotels?.length} onChange={(e) => { setHotel(e.target.value); reset(); }}>
+            {!hotels.data && <option value="">Loading hotels…</option>}
+            {hotels.data && !hotels.data.hotels.length && <option value="">No assigned property</option>}
             {hotels.data?.hotels.map((h) => <option key={h._id} value={h.slug}>{h.name}</option>)}
           </select>
         </label>
@@ -115,14 +120,14 @@ export default function CheckIn() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <section className="card p-7">
-            <h3 className="text-lg font-semibold text-ink">Confirmation code</h3>
+            <h3 className="text-lg font-semibold text-ink">{t("Confirmation code")}</h3>
             <p className="mt-0.5 text-sm text-muted">Online guests get this code by email after paying. It is valid for 10 minutes; they can send a new one from My trips.</p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <CodeInput value={code} onChange={(v) => { setCode(v); setBooking(null); setLookupError(null); setDone(null); setActionError(null); }} onComplete={() => {}} disabled={looking || busy} />
-              <button className="btn-primary h-16 px-6" onClick={() => lookup()} disabled={code.length !== 6 || looking}>
+              <button className="btn-primary h-16 px-6" onClick={() => lookup()} disabled={code.length !== 6 || looking || busy || !authorizedHotel}>
                 {looking ? "Checking…" : "Verify"}
               </button>
-              {(booking || code) && <button className="btn-secondary h-16" onClick={reset}>Clear</button>}
+              {(booking || code) && <button className="btn-secondary h-16" onClick={reset}>{t("Clear")}</button>}
             </div>
             <ErrorNote error={lookupError} className="mt-5" />
           </section>
@@ -189,13 +194,13 @@ export default function CheckIn() {
                     <>
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <label>
-                          <span className="text-xs text-muted">ID type</span>
+                          <span className="text-xs text-muted">{t("ID type")}</span>
                           <select className="input mt-1" value={form.idType} onChange={(e) => setForm({ ...form, idType: e.target.value })}>
                             {ID_TYPES.map((t) => <option key={t}>{t}</option>)}
                           </select>
                         </label>
                         <label>
-                          <span className="text-xs text-muted">ID number</span>
+                          <span className="text-xs text-muted">{t("ID number")}</span>
                           <input className="input mt-1" value={form.idNumber} placeholder="e.g. 1990123456789"
                             onChange={(e) => setForm({ ...form, idNumber: e.target.value })} />
                         </label>
@@ -230,7 +235,7 @@ export default function CheckIn() {
 
         <aside className="card self-start overflow-hidden">
           <div className="border-b border-line px-6 py-5">
-            <h3 className="text-lg font-semibold text-ink">Today’s arrivals</h3>
+            <h3 className="text-lg font-semibold text-ink">{t("Today’s arrivals")}</h3>
             <p className="text-xs text-muted">{formatLongDate(new Date())}</p>
             {arrivals.data && (
               <div className="mt-4 grid grid-cols-3 gap-3 text-center">

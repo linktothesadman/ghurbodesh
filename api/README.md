@@ -10,9 +10,18 @@ Python (Flask) + MongoDB backend for GhurboDesh. Features so far:
 - **Property & Room Listings** (`/api/rooms`): hotel managers create, edit, publish and delete room listings
 - **Local Souvenir Storefront** (`/api/souvenirs`, `/api/cart`): browse crafts, keep a bag, pay for it with a booking
 - **Wishlist & Destination Planner** (`/api/sites`, `/api/wishlist`): save hotels and heritage sites, planned by district
-- **Staff Account Delegation** (`/api/staff`): hotel managers create front-desk accounts and pick the hotels each one
-  works at. Front-desk staff only see and check in bookings at those hotels, and never see payment details, prices or
-  room settings. A manager can disable an account (it is signed out at once) or remove it.
+- **Staff Account Delegation** (`/api/staff`, `/api/desk`): hotel managers create staff accounts, give each one a
+  staff role and pick the hotels it works at. Staff only see bookings and rooms at those hotels, and no staff role can
+  change prices, room listings or staff accounts. A manager can change the role, disable an account (it is signed out
+  at once), reset its password or remove it. A password set by the manager must be replaced by the staff member at
+  their next sign-in. The roles (`api/services/staff.py`):
+
+  | Staff role | Can do | Cannot do |
+  |---|---|---|
+  | Front Desk Agent (`agent`) | arrivals, check-in/out, walk-ins, room board | cancel bookings, payments, room status |
+  | Front Desk Supervisor (`supervisor`) | everything an agent does, plus cancel a booking, resend a check-in code, move a guest to another room, see payment status | payments, room status |
+  | Housekeeping (`housekeeping`) | room board, mark rooms available / cleaning / maintenance | guest bookings, check-in, payments |
+  | Accounts / Cashier (`cashier`) | the hotel's payments and invoices, take payment at the desk, see payment status | check-in, walk-ins, room status |
 
 ## Run it
 The easiest way is `run-demo.bat` on Windows or `python3 scripts/start.py` in the project folder, see the main
@@ -95,10 +104,19 @@ Trips for the payment and review demo (signed in as Rahim Uddin, `rahim@example.
 | 1.8 | POST | /api/checkin `{ code, roomNumber?, idType?, idNumber? }` (confirmed → checked_in) |
 | 1.9 | POST | /api/checkin/checkout `{ code }` |
 | 1.10 | GET | /api/frontdesk/hotels (the hotels this front-desk account works at) |
-| S.1 | GET | /api/staff (manager: my front-desk staff and the hotels I can assign) |
-| S.2 | POST | /api/staff `{ name, email, phone?, password, hotels: [hotelId] }` |
-| S.3 | PATCH | /api/staff/:id `{ name?, phone?, hotels?, active?, password? }` |
+| S.1 | GET | /api/staff (manager: my staff, the hotels I can assign and the staff roles) |
+| S.2 | POST | /api/staff `{ name, email, phone?, password, staffRole, hotels: [hotelId] }` |
+| S.3 | PATCH | /api/staff/:id `{ name?, phone?, staffRole?, hotels?, active?, password? }` |
 | S.4 | DELETE | /api/staff/:id |
+| S.5 | GET | /api/desk/me (my staff role, what it allows and my hotels) |
+| S.6 | GET | /api/desk/hotels/:hotelId/rooms (housekeeping room board) |
+| S.7 | PATCH | /api/desk/rooms/:roomId `{ status: available \| cleaning \| maintenance }` |
+| S.8 | POST | /api/desk/bookings/:ref/cancel `{ reason }` (supervisor) |
+| S.9 | POST | /api/desk/bookings/:ref/resend-code (supervisor) |
+| S.10 | POST | /api/desk/bookings/:ref/move-room `{ roomNumber }` (supervisor) |
+| S.11 | GET | /api/desk/hotels/:hotelId/payments (cashier) |
+| S.12 | GET | /api/desk/hotels/:hotelId/unpaid (cashier) |
+| S.13 | POST | /api/desk/bookings/:ref/pay `{ method: cash \| card \| mfs, reference? }` (cashier) |
 | 2.1 | GET | /api/hotels?district=&minStars=&maxPrice=&amenity=&sort= |
 | 2.2 | GET | /api/hotels/compare?ids=id1,id2[,id3] (IDs or slugs, 2 to 3 hotels; `?hotels=` also works) |
 | 2.3 | GET | /api/hotels/:idOrSlug |
@@ -124,6 +142,7 @@ The signed-in admin is recorded as the reviewer in the audit log.
 | 0.1 | POST | /api/auth/login `{ email, password }` → `{ token, user }` |
 | 0.2 | POST | /api/auth/register `{ name, email, password (8+ characters), phone? }` (new travellers) |
 | 0.3 | GET | /api/auth/me |
+| 0.4 | POST | /api/auth/change-password `{ currentPassword, newPassword }` (staff with a password set by their manager must do this before anything else) |
 
 Send the token as `Authorization: Bearer <token>` (`?token=` also works, used for the printable invoice link).
 Passwords are stored as bcrypt hashes. Tokens are signed with `JWT_SECRET` from `.env` and last `JWT_EXPIRES_IN`
@@ -134,7 +153,10 @@ Demo accounts (password `demo1234` for all):
 | Role | Email | Can use |
 |---|---|---|
 | Traveller | rahim@example.com (also karim@, nusrat@, tanvir@, farhana@, rafiq@example.com) | bookings, payments, reviews, bag, wishlist |
-| Front desk | frontdesk@ghurbodesh.com | `/api/checkin`, `/api/frontdesk` |
+| Front Desk Agent | frontdesk@ghurbodesh.com | `/api/checkin`, `/api/frontdesk` |
+| Front Desk Supervisor | supervisor@ghurbodesh.com | the agent's routes, plus cancel / resend code / move room in `/api/desk` |
+| Housekeeping | housekeeping@ghurbodesh.com | room board and room status in `/api/desk` |
+| Accounts / Cashier | cashier@ghurbodesh.com | payments and taking payment in `/api/desk` |
 | Hotel manager | manager@ghurbodesh.com | front desk, plus creating and editing room listings |
 | Merchant | merchant@ghurbodesh.com | creating and editing souvenirs |
 | Tourism Board admin | admin@ghurbodesh.com | everything, including `/api/admin`, hotel edits and `/api/users` |

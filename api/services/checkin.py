@@ -6,6 +6,7 @@ from database import BOOKINGS, HOTELS, ROOMS, db, now, populate
 from errors import ApiError
 from helpers import day_range
 from models.booking import ID_TYPES
+from services.inventory_lock import synchronized_inventory
 
 
 def assert_can_check_in(booking):
@@ -32,17 +33,49 @@ def check_id(id_type, id_number):
         raise ApiError(400, "A valid idNumber is required")
 
 
+@synchronized_inventory
 def check_in_booking(booking, id_type=None, id_number=None, room_number=None):
     """Marks a booking as checked in. Optionally verifies an ID document and assigns a room."""
+    fresh = db[BOOKINGS].find_one({"_id": booking["_id"]})
+
+    if not fresh:
+        raise ApiError(404, "Booking not found")
+
+    if fresh.get("cancellationPending"):
+        raise ApiError(409, "Booking cancellation is being processed")
+
+    if fresh.get("paymentStatus") != "paid":
+        raise ApiError(403, "Payment required before check-in")
+
+    booking.update(fresh)  # the caller's copy, so it gets the room and times set below
     assert_can_check_in(booking)
     if id_type or id_number:
         check_id(id_type, id_number)
 
     room = None
     if room_number:
+        from services.occupancy import blocked_room_ids
+
+        blocked = blocked_room_ids(
+            booking["hotel"],
+            booking["checkInDate"],
+            booking["checkOutDate"],
+        )
+
+        candidate = db[ROOMS].find_one({
+            "hotel": booking["hotel"],
+            "roomNumber": str(room_number),
+        })
+
+        if candidate and candidate["_id"] in blocked:
+            raise ApiError(
+                409,
+                "This room is blocked for maintenance during the stay"
+            )
+
         # Claim the room in one step, only if it is still available and matches the booked type
         room = db[ROOMS].find_one_and_update(
-            {"hotel": booking["hotel"], "roomNumber": str(room_number), "type": booking["roomType"], "status": "available"},
+            {"hotel": booking["hotel"], "roomNumber": str(room_number), "type": booking.get("inventoryType") or booking["roomType"], "status": "available"},
             {"$set": {"status": "occupied", "updatedAt": now()}},
             return_document=ReturnDocument.AFTER,
         )
@@ -55,7 +88,21 @@ def check_in_booking(booking, id_type=None, id_number=None, room_number=None):
     if room:
         changes["room"] = room["_id"]
     try:
-        db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$set": changes})
+        result = db[BOOKINGS].update_one(
+            {
+                "_id": booking["_id"],
+                "status": "confirmed",
+                "paymentStatus": "paid",
+                "cancellationPending": {"$ne": True}
+            },
+            {"$set": changes}
+        )
+
+        if result.modified_count != 1:
+            raise ApiError(
+                409,
+                "Booking changed during check-in. Reload and try again."
+            )
     except Exception:
         if room:  # release the room again
             db[ROOMS].update_one({"_id": room["_id"]}, {"$set": {"status": "available"}})
@@ -66,6 +113,7 @@ def check_in_booking(booking, id_type=None, id_number=None, room_number=None):
     return booking
 
 
+@synchronized_inventory
 def check_out_booking(booking):
     """Closes the stay and sends the assigned room (if any) to housekeeping."""
     if booking["status"] != "checked_in":

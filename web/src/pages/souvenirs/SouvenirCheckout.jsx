@@ -1,11 +1,13 @@
+import { useLanguage } from "../../lib/LanguageContext";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useSession } from "../../lib/SessionContext";
 import { taka } from "../../lib/format";
 
 export default function SouvenirCheckout() {
+  const { t } = useLanguage();
   const { user, cart, setCart } = useSession();
   const [params] = useSearchParams();
   const orderId = params.get("order");
@@ -16,6 +18,25 @@ export default function SouvenirCheckout() {
   });
   const [busy, setBusy] = useState(Boolean(orderId));
   const [error, setError] = useState("");
+  const [method, setMethod] = useState("card");
+  const [credentials, setCredentials] = useState({
+    operator: "bKash",
+    number: "",
+    otp: "",
+    bankName: "",
+    accountNumber: "",
+    branch: ""
+  });
+
+  const paymentField = (key) => ({
+    value: credentials[key],
+    onChange: e => setCredentials(c => ({
+      ...c, [key]: e.target.value
+    })),
+    className: "input w-full",
+    required: true,
+    disabled: busy
+  });
   const [order, setOrder] = useState(null);
 
   async function verify() {
@@ -39,17 +60,41 @@ export default function SouvenirCheckout() {
     if (orderId) verify();
   }, [orderId]);
 
+  const paymentLock = useRef(false);
+
   async function pay(e) {
     e.preventDefault();
+    if (paymentLock.current) return;
+    paymentLock.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await api("/api/souvenir-orders/start", {
         method: "POST",
-        body: form
+        body: {
+          ...form,
+          method,
+          ...(method === "mfs" ? {
+            operator: credentials.operator,
+            number: credentials.number,
+            otp: credentials.otp
+          } : method === "bank" ? {
+            bankName: credentials.bankName,
+            accountNumber: credentials.accountNumber,
+            branch: credentials.branch
+          } : {})
+        }
       });
-      window.location.href = result.url;
+      if (result.url) {
+        window.location.href = result.url;
+      } else if (result.orderId) {
+        window.location.href =
+          "/souvenirs/checkout?order=" + result.orderId;
+      } else {
+        throw new Error("Payment could not be started");
+      }
     } catch (err) {
+      paymentLock.current = false;
       setError(err.message);
       setBusy(false);
     }
@@ -59,14 +104,19 @@ export default function SouvenirCheckout() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="card p-8">
         <div className="text-3xl text-green-700 font-bold">
-          Payment successful
+          {t("Payment successful")}
         </div>
         <p className="mt-2 text-muted">
-          Your souvenir order has been confirmed.
+          {t("Your TravelMart order has been confirmed.")}
         </p>
         <div className="mt-6 border-y border-line py-4 space-y-2">
           <p>Order ID: {order.orderRef}</p>
           <p>Payment status: PAID</p>
+          <p>Provider: Stripe</p>
+          <p>
+            Method: {(order.paymentMethod || "card").toUpperCase()}
+          </p>
+          <p>Environment: Sandbox</p>
           <p>Customer: {order.delivery.name}</p>
           <p>Phone: {order.delivery.phone}</p>
           <p>Delivery address: {order.delivery.address}</p>
@@ -82,20 +132,20 @@ export default function SouvenirCheckout() {
           </div>
         ))}
         <div className="flex justify-between mt-5 text-xl font-bold">
-          <span>Total paid</span>
+          <span>{t("Total paid")}</span>
           <span>{taka(order.amount)}</span>
         </div>
         <p className="mt-4 text-sm text-muted">
-          Order confirmation is available in your inbox.
+          {t("Order confirmation is available in your inbox.")}
         </p>
         <button className="btn-primary mt-5 h-10 px-5"
           onClick={() => window.print()}>
-          Print / Save receipt
+          {t("Print / Save receipt")}
         </button>
       </div>
       <div className="flex gap-4">
         <Link to="/souvenirs" className="btn-primary px-5 h-10">
-          Continue shopping
+          {t("Continue shopping")}
         </Link>
         <Link to="/orders" className="btn-secondary px-5 h-10">
           My orders
@@ -106,14 +156,14 @@ export default function SouvenirCheckout() {
 
   if (orderId) return (
     <div className="card mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-bold">Verifying payment</h1>
-      <p className="mt-4">{busy ? "Please wait..." : error}</p>
+      <h1 className="text-2xl font-bold">{t("Verifying payment")}</h1>
+      <p className="mt-4">{busy ? t("Please wait...") : error}</p>
       {!busy && (
         <button className="btn-primary mt-4 px-5 h-10"
-          onClick={verify}>Retry verification</button>
+          onClick={verify}>{t("Retry verification")}</button>
       )}
       <Link to="/orders" className="block mt-4 text-brand">
-        View my orders
+        {t("View my orders")}
       </Link>
     </div>
   );
@@ -121,17 +171,17 @@ export default function SouvenirCheckout() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Link to="/souvenirs" className="text-brand">
-        Back to souvenirs
+        {t("Back to TravelMart")}
       </Link>
       <h1 className="text-3xl font-semibold text-ink">
-        Souvenir checkout
+        {t("TravelMart checkout")}
       </h1>
       <p className="text-muted">
-        Shop local crafts without booking a hotel.
+        {t("Shop travel essentials without booking a hotel.")}
       </p>
       {params.get("cancel") && (
         <p className="text-amber-700">
-          Payment cancelled. Your bag is still saved.
+          {t("Payment cancelled. Your bag is still saved.")}
         </p>
       )}
       {error && <p className="text-red-600">{error}</p>}
@@ -139,37 +189,137 @@ export default function SouvenirCheckout() {
         className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <section className="card p-6 space-y-5">
           <h2 className="text-xl font-semibold">
-            Delivery information
+            {t("Delivery information")}
           </h2>
           <label className="block space-y-2">
-            <span>Full name</span>
+            <span>{t("Full name")}</span>
             <input className="input w-full" required
               value={form.name}
               onChange={e => setForm({...form, name:e.target.value})}/>
           </label>
           <label className="block space-y-2">
-            <span>Phone number</span>
+            <span>{t("Phone number")}</span>
             <input className="input w-full" type="tel" required
               placeholder="01XXXXXXXXX"
               value={form.phone}
               onChange={e => setForm({...form, phone:e.target.value})}/>
           </label>
           <label className="block space-y-2">
-            <span>Delivery address</span>
+            <span>{t("Delivery address")}</span>
             <textarea className="input w-full min-h-[100px]"
-              required placeholder="House, road, area and district"
+              required placeholder={t("House, road, area and district")}
               value={form.address}
               onChange={e => setForm({...form, address:e.target.value})}/>
           </label>
-          <div className="rounded-lg bg-panel p-4">
-            <div className="font-semibold">Stripe card payment</div>
-            <p className="text-sm text-muted mt-1">
-              Secure sandbox checkout. No real money is charged.
+          <div className="rounded-lg bg-panel p-4 space-y-4">
+            <div className="font-semibold">{t("Payment method")}</div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                ["card", "Card"],
+                ["mfs", "MFS"],
+                ["bank", "Bank"]
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setMethod(value)}
+                  className={
+                    "rounded-lg border p-3 font-medium " +
+                    (method === value
+                      ? "border-green-700 bg-green-50 text-green-800"
+                      : "border-line")
+                  }
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+
+            <p className="font-medium text-indigo-600">
+              Powered by Stripe — Sandbox
+            </p>
+
+            <p className="text-sm text-muted">
+              {method === "card"
+                ? t("Pay using Stripe hosted test checkout.")
+                : method === "mfs"
+                ? t("Simulated mobile financial service payment.")
+                : t("Simulated local bank payment.")}
+            </p>
+
+            {method === "mfs" && (
+              <div className="space-y-3">
+                <label className="block space-y-1">
+                  <span>{t("MFS operator")}</span>
+                  <select {...paymentField("operator")}>
+                    {["bKash", "Nagad", "Rocket", "Upay"].map(o =>
+                      <option key={o}>{o}</option>
+                    )}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>{t("Demo mobile number")}</span>
+                  <input {...paymentField("number")}
+                    placeholder="01700000000"
+                    inputMode="numeric"
+                    maxLength={11}/>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>{t("Demo OTP")}</span>
+                  <input {...paymentField("otp")}
+                    placeholder="123456"
+                    inputMode="numeric"
+                    maxLength={6}/>
+                </label>
+
+                <p className="text-xs text-muted">
+                  Demo OTP 123456 approves payment.
+                  Other six-digit OTPs are declined.
+                </p>
+              </div>
+            )}
+
+            {method === "bank" && (
+              <div className="space-y-3">
+                <label className="block space-y-1">
+                  <span>{t("Demo bank name")}</span>
+                  <input {...paymentField("bankName")}
+                    placeholder="Demo Bank"/>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>{t("Demo account number")}</span>
+                  <input {...paymentField("accountNumber")}
+                    placeholder="1234567891"
+                    inputMode="numeric"
+                    maxLength={20}/>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>{t("Demo branch")}</span>
+                  <input {...paymentField("branch")}
+                    placeholder="Dhaka"/>
+                </label>
+
+                <p className="text-xs text-muted">
+                  Demo accounts ending in 0000 are declined.
+                </p>
+              </div>
+            )}
+
+            <p className="text-xs text-muted">
+              All payments are test transactions.
+              MFS and bank simulations use Stripe test cards.
+              No real money or financial credentials are required.
             </p>
           </div>
         </section>
         <aside className="card p-6 space-y-4">
-          <h2 className="text-xl font-semibold">Order summary</h2>
+          <h2 className="text-xl font-semibold">{t("Order summary")}</h2>
           {cart.items.map(i => (
             <div key={i.productId}
               className="flex justify-between gap-3 text-sm">
@@ -178,20 +328,20 @@ export default function SouvenirCheckout() {
             </div>
           ))}
           <div className="border-t border-line pt-4 flex justify-between">
-            <span>Delivery</span>
-            <span className="text-green-700">Free</span>
+            <span>{t("Delivery")}</span>
+            <span className="text-green-700">{t("Free")}</span>
           </div>
           <div className="border-t border-line pt-4 flex justify-between font-bold text-lg">
-            <span>Total payable</span>
+            <span>{t("Total payable")}</span>
             <span>{taka(cart.subtotal)}</span>
           </div>
           <button type="submit"
             disabled={busy || !cart.itemCount}
             className="btn-primary h-12 w-full">
-            {busy ? "Please wait..." : "Pay " + taka(cart.subtotal)}
+            {busy ? t("Please wait...") : t("Pay") + " " + taka(cart.subtotal)}
           </button>
           <p className="text-xs text-center text-muted">
-            Secure payment powered by Stripe
+            {t("Secure payment powered by Stripe")}
           </p>
         </aside>
       </form>

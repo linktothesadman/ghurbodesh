@@ -16,7 +16,10 @@ from models import booking as booking_model
 from models.booking import DONE
 from routes.reviews import review_eligibility
 from services.booking import (cancellation_email, check_dates, confirmation_email, is_bd_mobile, room_options, rooms_left)
+from services.cancellation_process import prepare_cancellation, process_cancellation
+from services.inventory_lock import synchronized_inventory
 from services.otp import OTP_MINUTES, issue_otp
+from services.seasonal_pricing import quote_stay
 
 bp = Blueprint("bookings", __name__)
 
@@ -27,6 +30,7 @@ def send_code(booking, hotel):
 
 
 @bp.post("")
+@synchronized_inventory
 def create_booking():
     """POST /api/bookings  { hotel, roomType, checkInDate, checkOutDate, guests, phone?, guestName? }
     Books a room for the signed-in user and emails them the check-in code."""
@@ -44,8 +48,14 @@ def create_booking():
     if not option:
         raise ApiError(400, f'{hotel["name"]} has no room "{data["roomType"]}"')
     try:
-        guests = int(data.get("guests", 1))
-    except (TypeError, ValueError):
+        raw_guests = data.get("guests", 1)
+        if isinstance(raw_guests, bool):
+            raise ValueError()
+        number = float(raw_guests)
+        if not number.is_integer():
+            raise ValueError()
+        guests = int(number)
+    except (TypeError, ValueError, OverflowError):
         guests = 0
     capacity = option.get("capacity", 2)
     if guests < 1:
@@ -59,18 +69,21 @@ def create_booking():
         raise ApiError(400, "guestName is required")
     if not is_bd_mobile(phone):
         raise ApiError(400, "Enter a valid Bangladeshi mobile number (01XXXXXXXXX)")
-    if rooms_left(hotel, option["type"], check_in, check_out) == 0:
+    if rooms_left(hotel, option.get("inventoryType") or option["type"], check_in, check_out) == 0:
         raise ApiError(409, f"No {option['type']} rooms are free for these dates. Try other dates or another room.")
+
+    pricing = quote_stay(hotel, option, check_in, check_out)
 
     booking = booking_model.new_booking(
         bookingRef=_unique_ref(), confirmationCode="PENDING-" + __import__("secrets").token_hex(16),
         hotel=hotel["_id"], user=user["_id"], guestName=guest_name, guestEmail=user.get("email"), phone=phone,
-        roomType=option["type"], guests=guests, checkInDate=check_in, checkOutDate=check_out, source="online",
-        totalAmount=option["pricePerNight"] * nights,
+        roomType=option["type"], inventoryType=option.get("inventoryType") or option["type"], guests=guests, checkInDate=check_in, checkOutDate=check_out, source="online",
+        totalAmount=pricing["total"],
+        pricing=pricing,
     )
     db[BOOKINGS].insert_one(booking)
     # two people may have booked the last room at the same moment: keep only the first booking
-    if _overbooked(hotel, option["type"], check_in, check_out, booking):
+    if _overbooked(hotel, option.get("inventoryType") or option["type"], check_in, check_out, booking):
         db[BOOKINGS].delete_one({"_id": booking["_id"]})
         raise ApiError(409, f"Someone just booked the last {option['type']} room for these dates. Try other dates or another room.")
 
@@ -89,15 +102,18 @@ def _unique_ref():
 
 
 def _overbooked(hotel, room_type, check_in, check_out, booking):
-    """True when, counting the bookings made before this one, there was no room left for it."""
-    total = db[ROOMS].count_documents({"hotel": hotel["_id"], "type": room_type})
-    if not total:
-        return False
-    earlier = db[BOOKINGS].count_documents({
-        "hotel": hotel["_id"], "roomType": room_type, "status": {"$in": ["confirmed", "checked_in"]},
-        "checkInDate": {"$lt": check_out}, "checkOutDate": {"$gt": check_in}, "_id": {"$lt": booking["_id"]},
-    })
-    return earlier >= total
+    """Recheck availability including maintenance blocks."""
+    from services.occupancy import available_for_stay
+
+    left = available_for_stay(
+        hotel["_id"],
+        room_type,
+        check_in,
+        check_out,
+        earlier_than=booking["_id"],
+    )
+
+    return left is None or left < 1
 
 
 @bp.get("/mine")
@@ -122,29 +138,80 @@ def my_bookings():
             "transactionId": payment.get("transactionId", UNSET),
             "invoiceNo": payment.get("invoiceNo", UNSET),
             "review": reviewed.get(key),
-            "canPay": b.get("paymentStatus") == "unpaid" and b["status"] != "cancelled",
-            "canCancel": b["status"] == "confirmed" and b.get("paymentStatus") == "unpaid",
+            "canPay": (
+                b.get("paymentStatus") == "unpaid"
+                and b["status"] == "confirmed"
+                and not b.get("cancellationPending")
+            ),
+            "canCancel": (
+                b["status"] == "confirmed"
+                and not b.get("cancellationPending")
+                and not b.get("paidAtDesk")
+                and not b.get("room")
+                and b.get("checkOutDate") > now()
+                and (
+                    b.get("paymentStatus") == "paid"
+                    or (
+                        b.get("paymentStatus") == "unpaid"
+                        and "stripeLock" not in b
+                    )
+                )
+            ),
             "canReview": b["status"] == "checked_out" and key not in reviewed,
         })
     return reply(user={"_id": user["_id"], "name": user["name"], "email": user["email"]}, bookings=trips)
 
 
-@bp.post("/<booking_id>/cancel")
-def cancel_booking(booking_id):
-    """POST /api/bookings/:bookingId/cancel   Cancels an unpaid booking before check-in; its code stops working."""
+@bp.get("/<booking_id>/cancellation-preview")
+def cancellation_preview(booking_id):
+
     booking = find_own_booking(booking_id, g.user)
-    if booking["status"] != "confirmed":
-        raise ApiError(409, f"This booking can't be cancelled: it is {booking['status'].replace('_', ' ')}")
-    if booking.get("paymentStatus") == "paid":
-        raise ApiError(409, "This booking is already paid. Please contact the hotel to cancel it.")
-    t = now()
-    result = db[BOOKINGS].update_one({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "stripeLock": {"$exists": False}}, {"$set": {"status": "cancelled", "cancelledAt": t, "updatedAt": t}})
-    if not result.modified_count:
-        raise ApiError(409, "This booking was just changed. Reload and try again.")
-    booking.update(status="cancelled", cancelledAt=t, updatedAt=t)
-    subject, html = cancellation_email(booking, booking["hotel"])
-    send_mail(booking.get("guestEmail") or g.user.get("email"), subject, html, kind="booking_cancelled", booking=booking["_id"])
-    return reply(message=f"Booking {booking['bookingRef']} cancelled", booking=booking_model.to_json(booking))
+
+    _, _, quote = prepare_cancellation(
+        booking["_id"],
+        g.user["_id"]
+    )
+
+    return reply(quote=quote)
+
+
+@bp.post("/<booking_id>/cancel")
+@synchronized_inventory
+def cancel_booking(booking_id):
+
+    booking = find_own_booking(booking_id, g.user)
+
+    data = body()
+
+    record = process_cancellation(
+        booking["_id"],
+        g.user["_id"],
+        data.get("expectedRefundMinor")
+    )
+
+    updated = find_own_booking(booking_id, g.user)
+
+    try:
+        subject, html = cancellation_email(
+            updated, updated["hotel"]
+        )
+
+        send_mail(
+            updated.get("guestEmail") or g.user.get("email"),
+            subject,
+            html,
+            kind="booking_cancelled",
+            booking=updated["_id"]
+        )
+
+    except Exception:
+        print("Cancellation completed; email delivery requires review")
+
+    return reply(
+        message=f"Booking {updated['bookingRef']} cancelled",
+        booking=booking_model.to_json(updated),
+        cancellation=record
+    )
 
 
 @bp.post("/<booking_id>/resend-code")

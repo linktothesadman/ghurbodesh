@@ -1,12 +1,14 @@
 """Staff Account Delegation: hotel managers create and manage front-desk accounts.   /api/staff
 
     GET    /api/staff         front-desk accounts at the manager's hotels, and the hotels they can be given
-    POST   /api/staff         { name, email, phone?, password, hotels: [id or slug] }   create a front-desk account
-    PATCH  /api/staff/:id     { name?, phone?, hotels?, active?, password? }           change, disable or reset it
+    POST   /api/staff         { name, email, phone?, password, staffRole, hotels: [id or slug] }   create a staff account
+    PATCH  /api/staff/:id     { name?, phone?, staffRole?, hotels?, active?, password? }        change, disable or reset it
     DELETE /api/staff/:id     remove the account
 
-Front-desk staff can only check guests in and out (and book walk-ins) at the hotels assigned to them. They
-cannot open payments of other people, pricing, room listings or the admin tools. A manager can only manage
+Staff only work at the hotels assigned to them, and their staff role (agent, supervisor, housekeeping or
+cashier, see services/staff.py) decides what they may do there. None of them can change pricing, room
+listings, staff accounts or the admin tools. A password set by the manager must be changed by the staff
+member at their next sign-in. A manager can only manage
 accounts whose hotels are all among the manager's own hotels; Tourism Board admins can manage every account.
 """
 from bson import ObjectId
@@ -18,7 +20,7 @@ from errors import ApiError
 from helpers import body, find_hotel, reply
 from models import user as user_model
 from models.schema import check
-from services.staff import allowed_hotel_ids, hotels_for
+from services.staff import DEFAULT_STAFF_ROLE, STAFF_ROLES, allowed_hotel_ids, hotels_for, staff_role
 
 bp = Blueprint("staff", __name__)
 
@@ -66,6 +68,12 @@ def read_hotels(values):
     return ids
 
 
+def read_role(value):
+    if value not in STAFF_ROLES:
+        raise ApiError(400, "Pick a staff role: " + ", ".join(r["label"] for r in STAFF_ROLES.values()))
+    return value
+
+
 def read_password(value):
     if not value or len(str(value)) < 8:
         raise ApiError(400, "Password must be at least 8 characters")
@@ -75,6 +83,9 @@ def read_password(value):
 def to_json(user):
     data = user_model.to_json(user)
     data["active"] = user.get("active", True)
+    data["staffRole"] = staff_role(user)
+    data["roleLabel"] = STAFF_ROLES[data["staffRole"]]["label"]
+    data["mustChangePassword"] = bool(user.get("mustChangePassword"))
     data["allHotels"] = "assignedHotels" not in user
     data["hotels"] = populate([{"hotel": h} for h in user.get("assignedHotels") or []], "hotel", HOTELS, HOTEL_FIELDS)
     data["hotels"] = [h["hotel"] for h in data["hotels"] if h["hotel"]]
@@ -89,7 +100,8 @@ def list_staff():
     if mine is not None:
         query["$or"] = [{"assignedHotels": {"$in": mine}}, {"createdBy": g.user["_id"]}]
     staff = [u for u in db[USERS].find(query).sort("name", 1) if manageable(u)]
-    return reply(count=len(staff), staff=[to_json(u) for u in staff], hotels=hotels_for(g.user))
+    roles = [{"value": k, "label": v["label"], "about": v["about"]} for k, v in STAFF_ROLES.items()]
+    return reply(count=len(staff), staff=[to_json(u) for u in staff], hotels=hotels_for(g.user), roles=roles)
 
 
 @bp.post("")
@@ -97,17 +109,19 @@ def create_staff():
     data = body()
     hotels = read_hotels(data.get("hotels"))
     password = read_password(data.get("password"))
+    role = read_role(data.get("staffRole") or DEFAULT_STAFF_ROLE)
     fields = check("User", user_model.FIELDS, {"name": data.get("name"), "email": data.get("email"), "phone": data.get("phone"), "role": "frontdesk"})
     if db[USERS].find_one({"email": fields["email"]}, {"_id": 1}):
         raise ApiError(409, "An account with this email already exists")
     t = now()
     user = {"_id": ObjectId(), **fields, "passwordHash": user_model.hash_password(password), "assignedHotels": hotels,
-            "active": True, "createdBy": g.user["_id"], "createdAt": t, "updatedAt": t}
+            "staffRole": role, "mustChangePassword": True, "active": True, "createdBy": g.user["_id"], "createdAt": t, "updatedAt": t}
     try:
         db[USERS].insert_one(user)
     except DuplicateKeyError:
         raise ApiError(409, "An account with this email already exists")
-    return reply(201, message=f"Front-desk account created for {user['name']}. They can sign in with {user['email']}.", staff=to_json(user))
+    return reply(201, message=f"{STAFF_ROLES[role]['label']} account created for {user['name']}. They sign in with {user['email']} "
+                            "and the password you set, then choose their own password.", staff=to_json(user))
 
 
 @bp.patch("/<staff_id>")
@@ -119,6 +133,8 @@ def update_staff(staff_id):
         fields = check("User", user_model.FIELDS, {"name": data.get("name", user["name"]), "email": user["email"],
                                                     "phone": data.get("phone", user.get("phone")), "role": "frontdesk"})
         changes.update(name=fields["name"], phone=fields.get("phone"))
+    if "staffRole" in data:
+        changes["staffRole"] = read_role(data["staffRole"])
     if "hotels" in data:
         changes["assignedHotels"] = read_hotels(data["hotels"])
     if "active" in data:
@@ -127,6 +143,7 @@ def update_staff(staff_id):
         changes["active"] = data["active"]
     if data.get("password"):
         changes["passwordHash"] = user_model.hash_password(read_password(data["password"]))
+        changes["mustChangePassword"] = True  # the staff member picks their own at the next sign-in
     if not changes:
         raise ApiError(400, "Nothing to change")
     changes["updatedAt"] = now()
@@ -136,6 +153,8 @@ def update_staff(staff_id):
         message = f"{user['name']} can sign in again" if data["active"] else f"{user['name']} can no longer sign in"
     else:
         message = f"{user['name']}'s account was updated"
+        if "passwordHash" in changes:
+            message += ". They will be asked to choose a new password when they sign in"
     return reply(message=message, staff=to_json(user))
 
 
@@ -143,4 +162,4 @@ def update_staff(staff_id):
 def delete_staff(staff_id):
     user = find_staff(staff_id)
     db[USERS].delete_one({"_id": user["_id"]})
-    return reply(message=f"{user['name']}'s front-desk account was removed")
+    return reply(message=f"{user['name']}'s staff account was removed")

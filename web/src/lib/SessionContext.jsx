@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
 
-// The signed-in account (JWT sign-in) and the traveller's souvenir bag
+// The signed-in account (JWT sign-in) and the traveller's TravelMart shopping bag
 const SessionContext = createContext(null);
 const EMPTY_CART = { items: [], itemCount: 0, subtotal: 0 };
 
@@ -52,7 +52,7 @@ export function SessionProvider({ children }) {
   useEffect(() => { if (user) refreshCart(); }, [user, refreshCart]);
 
   return (
-    <SessionContext.Provider value={{ user, userId: user?._id || "", checking, notice, signedOut, login, register, signOut, cart, setCart, refreshCart }}>
+    <SessionContext.Provider value={{ user, setUser, userId: user?._id || "", checking, notice, signedOut, login, register, signOut, cart, setCart, refreshCart }}>
       {children}
     </SessionContext.Provider>
   );

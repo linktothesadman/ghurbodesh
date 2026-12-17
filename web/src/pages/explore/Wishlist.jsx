@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
@@ -11,6 +12,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // Wishlist & Destination Planner: saved places grouped by district
 export default function Wishlist() {
+  const { t } = useLanguage();
   const { plan, count, districtCount, loading, error, reload } = useWishlist();
   const { user } = useSession();
   const [tab, setTab] = useState("all");
@@ -22,8 +24,8 @@ export default function Wishlist() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="eyebrow">Trip planning</div>
-        <h1 className="page-title mt-1">My wishlist & destination planner</h1>
+        <div className="eyebrow">{t("Trip planning")}</div>
+        <h1 className="page-title mt-1">{t("My wishlist & destination planner")}</h1>
         <p className="mt-1 text-[15px] text-muted">
           {user ? `${user.name} has` : "You have"} {plural(count, "saved place")} across {plural(districtCount, "district")}.
         </p>
@@ -33,7 +35,7 @@ export default function Wishlist() {
         {TABS.map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
             className={`rounded-full px-4 py-1.5 text-[13px] font-medium ${tab === key ? "bg-brand text-white" : "border border-line text-ink-2 hover:bg-panel"}`}>
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -44,9 +46,9 @@ export default function Wishlist() {
       {!loading && groups.length === 0 && (
         <div className="flex flex-col items-center rounded-[12px] border border-dashed border-line py-14 text-center">
           <Icon name="heart" size={28} className="text-faint" />
-          <p className="mt-3 font-medium text-ink">Nothing saved here yet</p>
+          <p className="mt-3 font-medium text-ink">{t("Nothing saved here yet")}</p>
           <p className="mt-1 text-sm text-muted">Tap the heart on any hotel or heritage site to start planning.</p>
-          <Link to="/explore" className="btn-primary mt-4">Explore places</Link>
+          <Link to="/explore" className="btn-primary mt-4">{t("Explore places")}</Link>
         </div>
       )}
 
@@ -57,8 +59,8 @@ export default function Wishlist() {
             <div className="flex items-center gap-4 text-[13px] text-muted">
               <span>{plural(d.hotels, "hotel")} · {plural(d.sites, "site")}</span>
               {d.hotels === 0
-                ? <Link to={`/hotels?district=${encodeURIComponent(d.district)}`} className="font-medium text-brand hover:underline">Find a hotel here</Link>
-                : <Link to={`/hotels?district=${encodeURIComponent(d.district)}`} className="font-medium text-brand hover:underline">Compare hotels here</Link>}
+                ? <Link to={`/hotels?district=${encodeURIComponent(d.district)}`} className="font-medium text-brand hover:underline">{t("Find a hotel here")}</Link>
+                : <Link to={`/hotels?district=${encodeURIComponent(d.district)}`} className="font-medium text-brand hover:underline">{t("Compare hotels here")}</Link>}
             </div>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

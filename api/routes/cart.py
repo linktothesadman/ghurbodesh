@@ -1,4 +1,4 @@
-"""The souvenir bag of the signed-in traveller. Added to a booking's bill at payment.   /api/cart"""
+"""TravelMart shopping bag of the signed-in traveller. Separate shopping checkout.   /api/cart"""
 from bson import ObjectId
 from flask import Blueprint, g
 
@@ -6,6 +6,7 @@ from database import CARTS, SOUVENIRS, db, is_object_id, now, oid, populate
 from errors import ApiError
 from helpers import body, reply
 from routes.souvenirs import find_souvenir
+from models.souvenir import CATEGORIES
 
 bp = Blueprint("cart", __name__)
 
@@ -18,7 +19,9 @@ def cart_response(user_id):
         "productId": i["product"]["_id"], "name": i["product"]["name"], "price": i["product"]["price"],
         "imageUrl": i["product"].get("imageUrl", ""), "district": i["product"]["district"], "stock": i["product"].get("stock", 0),
         "quantity": i["quantity"], "lineTotal": i["product"]["price"] * i["quantity"],
-    } for i in lines if i.get("product")]
+    } for i in lines
+        if i.get("product")
+        and i["product"].get("category") in CATEGORIES]
     return {"items": items, "itemCount": sum(i["quantity"] for i in items), "subtotal": sum(i["lineTotal"] for i in items), "currency": "BDT"}
 
 

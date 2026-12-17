@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useLanguage } from "../../lib/LanguageContext";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import { Loading, ErrorNote } from "../../components/States";
@@ -8,8 +9,8 @@ import { useSession } from "../../lib/SessionContext";
 import { formatDate, taka } from "../../lib/format";
 
 const METHODS = [
-  ["card", "Stripe card"],
-  ["mfs", "Mobile banking"],
+  ["card", "Card"],
+  ["mfs", "MFS"],
   ["bank", "Bank"],
 ];
 const OPERATORS = ["bKash", "Nagad", "Rocket", "Upay"];
@@ -20,12 +21,13 @@ const START = {
 };
 const HINTS = {
   card: "Stripe test mode: use 4242 4242 4242 4242. No real money is charged.",
-  mfs: "Demo gateway: OTP 123456 approves the payment; any other OTP is declined.",
-  bank: "Demo gateway: an account number ending in 0000 has insufficient balance.",
+  mfs: "Stripe-backed simulation: OTP 123456 approves the payment; any other OTP is declined.",
+  bank: "Stripe-backed simulation: an account number ending in 0000 has insufficient balance.",
 };
 
-// Demo Payment Gateway: pay for a booking by card, mobile banking or bank, optionally with the souvenir bag
+// Demo Payment Gateway: pay for a hotel booking by card, mobile banking or bank
 export default function Payment() {
+  const { t } = useLanguage();
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const { refreshCart, userId } = useSession();
@@ -42,7 +44,7 @@ export default function Payment() {
   const includeBag = false;
   const total = (s?.total || 0) + (includeBag ? bag.total : 0);
   const set = (k) => (e) => setForm((f) => ({ ...f, [method]: { ...f[method], [k]: e.target.value } }));
-  const field = (k) => ({ value: form[method][k], onChange: set(k), className: "input mt-1", required: true });
+  const field = (k) => ({ value: form[method][k], onChange: set(k), className: "input mt-1", required: true, disabled: busy });
 
   async function verifyStripe() {
     setBusy(true);
@@ -55,8 +57,12 @@ export default function Payment() {
     if (new URLSearchParams(window.location.search).get("stripe") === "success") verifyStripe();
   }, [bookingId]);
 
+  const paymentLock = useRef(false);
+
   async function pay(e) {
     e.preventDefault();
+    if (paymentLock.current) return;
+    paymentLock.current = true;
     setBusy(true);
     setError(null);
     setDeclined(null);
@@ -74,6 +80,7 @@ export default function Payment() {
       if (err.status === 402) setDeclined(err.data);
       else setError(err);
     } finally {
+      paymentLock.current = false;
       setBusy(false);
     }
   }
@@ -84,40 +91,48 @@ export default function Payment() {
   return (
     <div className="space-y-6">
       <nav className="flex items-center gap-2 text-sm text-muted">
-        <Link to="/trips" className="hover:text-ink">My trips</Link><span>›</span><span className="font-medium text-ink">Payment</span>
+        <Link to="/trips" className="hover:text-ink">My trips</Link><span>›</span><span className="font-medium text-ink">{t("Payment")}</span>
       </nav>
 
       {s.paymentStatus === "paid" ? (
         <div className="card p-8 text-center">
-          <div className="text-lg font-semibold text-ink">This booking is already paid</div>
-          {s.transactionId && <Link to={`/receipts/${s.transactionId}`} className="btn-primary mt-4 h-10 px-5">View receipt</Link>}
+          <div className="text-lg font-semibold text-ink">{t("This booking is already paid")}</div>
+          {s.transactionId && <Link to={`/receipts/${s.transactionId}`} className="btn-primary mt-4 h-10 px-5">{t("View receipt")}</Link>}
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
           <form className="card p-7" onSubmit={pay}>
-            <h1 className="text-[22px] font-semibold text-ink">Payment details</h1>
+            <h1 className="text-[22px] font-semibold text-ink">{t("Payment details")}</h1>
             <div className="mt-5 grid grid-cols-3 gap-2 rounded-[8px] bg-panel p-1" role="tablist">
               {METHODS.map(([key, label]) => (
-                <button key={key} type="button" role="tab" aria-selected={method === key} onClick={() => { setMethod(key); setDeclined(null); setError(null); }}
+                <button key={key} type="button" disabled={busy} role="tab" aria-selected={method === key} onClick={() => { setMethod(key); setDeclined(null); setError(null); }}
                   className={`h-10 rounded-[6px] text-sm font-semibold transition-colors ${method === key ? "bg-brand text-white" : "text-muted hover:text-ink"}`}>
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
 
+            <p className="mt-5 font-medium text-indigo-600">
+              Powered by Stripe — Sandbox
+            </p>
+            <p className="mt-2 text-xs text-muted">
+              All payments are test transactions.
+              MFS and bank simulations use Stripe test cards.
+              Never enter real financial credentials.
+            </p>
             <div className="mt-6 grid grid-cols-2 gap-4">
-              {method === "card" && <p className="col-span-2 text-sm">Secure Stripe sandbox checkout. Enter test card details on Stripe. Room payment only; souvenirs remain in your bag.</p>}
+              {method === "card" && <p className="col-span-2 text-sm">Secure Stripe sandbox checkout. Enter test card details on Stripe. Room payment only; TravelMart items remain in your bag.</p>}
               {method === "mfs" && <>
-                <label className="col-span-2"><span className="text-xs text-muted">Operator</span>
+                <label className="col-span-2"><span className="text-xs text-muted">{t("Operator")}</span>
                   <select {...field("operator")}>{OPERATORS.map((o) => <option key={o}>{o}</option>)}</select>
                 </label>
-                <label><span className="text-xs text-muted">Mobile number</span><input {...field("number")} placeholder="01711000001" inputMode="numeric" /></label>
-                <label><span className="text-xs text-muted">OTP</span><input {...field("otp")} placeholder="6 digits" inputMode="numeric" maxLength={6} /></label>
+                <label><span className="text-xs text-muted">{t("Mobile number")}</span><input {...field("number")} placeholder="01700000000" inputMode="numeric" /></label>
+                <label><span className="text-xs text-muted">{t("OTP")}</span><input {...field("otp")} placeholder="123456" inputMode="numeric" maxLength={6} /></label>
               </>}
               {method === "bank" && <>
-                <label className="col-span-2"><span className="text-xs text-muted">Bank name</span><input {...field("bankName")} placeholder="Sonali Bank" /></label>
-                <label><span className="text-xs text-muted">Account number</span><input {...field("accountNumber")} placeholder="8 to 20 digits" inputMode="numeric" /></label>
-                <label><span className="text-xs text-muted">Branch</span><input {...field("branch")} placeholder="Motijheel" /></label>
+                <label className="col-span-2"><span className="text-xs text-muted">{t("Bank name")}</span><input {...field("bankName")} placeholder="Demo Bank" /></label>
+                <label><span className="text-xs text-muted">{t("Account number")}</span><input {...field("accountNumber")} placeholder="1234567891" inputMode="numeric" /></label>
+                <label><span className="text-xs text-muted">{t("Branch")}</span><input {...field("branch")} placeholder="Dhaka" /></label>
               </>}
             </div>
 
@@ -125,7 +140,7 @@ export default function Payment() {
 
             {declined && (
               <div className="mt-4 rounded-[8px] border border-rejected/20 bg-rejected-soft px-4 py-3 text-sm text-rejected" role="alert">
-                <div className="font-semibold">{declined.title || "Payment declined"}</div>
+                <div className="font-semibold">{declined.title || t("Payment declined")}</div>
                 <div className="mt-0.5">{declined.reason}. Your booking is not paid yet – check the details and try again.</div>
                 <div className="mt-1 text-xs opacity-80">Transaction {declined.transactionId}</div>
               </div>
@@ -133,12 +148,12 @@ export default function Payment() {
             <ErrorNote error={error} className="mt-4" />
 
             <button className="btn-primary mt-6 h-12 w-full text-[15px]" disabled={busy}>
-              {busy ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Processing payment…</> : `Pay ${taka(total)}`}
+              {busy ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> {t("Processing payment…")}</> : `${t("Pay")} ${taka(total)}`}
             </button>
           </form>
 
           <aside className="card p-7">
-            <h2 className="text-[22px] font-semibold text-ink">Summary</h2>
+            <h2 className="text-[22px] font-semibold text-ink">{t("Summary")}</h2>
             <div className="mt-2 text-[13px] text-muted">
               {s.hotel.name} · {s.roomType}<br />
               {formatDate(s.checkInDate)} – {formatDate(s.checkOutDate)} · {s.nights} night{s.nights > 1 ? "s" : ""}
@@ -164,7 +179,7 @@ export default function Payment() {
               </label>
             )}
             <div className="mt-5 flex items-center justify-between border-t border-line pt-5">
-              <span className="text-[17px] font-semibold text-ink">Total</span>
+              <span className="text-[17px] font-semibold text-ink">{t("Total")}</span>
               <span className="text-[20px] font-semibold text-brand">BDT {total.toLocaleString("en-IN")}</span>
             </div>
             <div className="mt-4 flex items-center gap-2 text-xs text-muted"><Icon name="card" size={16} /> Test payments only – no real money is charged.</div>

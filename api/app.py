@@ -14,7 +14,8 @@ import config
 import database
 from auth import STAFF, check_signed_in
 from errors import ApiError
-from routes import admin, auth, bookings, cart, checkin, emails, frontdesk, hotels, payment, reviews, rooms, souvenirs, staff, users, wishlist
+from services.staff import guard
+from routes import admin, auth, bookings, cart, checkin, desk, emails, frontdesk, hotels, payment, reviews, rooms, souvenirs, staff, users, wishlist
 
 
 class JSON(DefaultJSONProvider):
@@ -49,8 +50,9 @@ def create_app():
     # Sign in and register (JWT)
     app.register_blueprint(auth.bp, url_prefix="/api/auth")
     # Feature 01: Front-Desk Check-In (hotel staff)
-    app.register_blueprint(signed_in(frontdesk.bp, *STAFF), url_prefix="/api/frontdesk")
-    app.register_blueprint(signed_in(checkin.bp, *STAFF), url_prefix="/api/checkin")  # check-in by 6-digit confirmation code
+    app.register_blueprint(guard(signed_in(frontdesk.bp, *STAFF)), url_prefix="/api/frontdesk")
+    app.register_blueprint(guard(signed_in(checkin.bp, *STAFF)), url_prefix="/api/checkin")  # check-in by 6-digit confirmation code
+    app.register_blueprint(guard(signed_in(desk.bp, *STAFF)), url_prefix="/api/desk")  # tools for each staff role
     # Staff Account Delegation: hotel managers create front-desk accounts for their hotels
     app.register_blueprint(signed_in(staff.bp, "hotel_manager", "admin"), url_prefix="/api/staff")
     # Feature 02: Side-by-Side Hotel Comparison
@@ -67,11 +69,39 @@ def create_app():
     app.register_blueprint(signed_in(cart.bp), url_prefix="/api/cart")
     from routes import souvenir_orders
     app.register_blueprint(signed_in(souvenir_orders.bp), url_prefix="/api/souvenir-orders")
+    # AI Travel Assistant - GhurboBot
+    from routes import ghurbobot
+    app.register_blueprint(
+        signed_in(ghurbobot.bp),
+        url_prefix="/api/ghurbobot"
+    )
+
+    # Occupancy & Availability Calendar
+    from routes import occupancy
+    app.register_blueprint(
+        signed_in(occupancy.bp, "hotel_manager", "admin"),
+        url_prefix="/api/occupancy"
+    )
+
     # Wishlist & Destination Planner
     app.register_blueprint(wishlist.sites_bp, url_prefix="/api/sites")
     app.register_blueprint(signed_in(wishlist.bp), url_prefix="/api/wishlist")
     # Emails (booking codes, receipts) and the in-app inbox
     app.register_blueprint(signed_in(emails.bp), url_prefix="/api/emails")
+    # Seasonal Rate Adjustment Engine
+    from routes import seasonal_rates
+    app.register_blueprint(
+        signed_in(seasonal_rates.bp, "hotel_manager", "admin"),
+        url_prefix="/api/seasonal-rates"
+    )
+
+    # Weather Advisory Widget
+    from routes import weather
+    app.register_blueprint(
+        weather.bp,
+        url_prefix="/api/weather"
+    )
+
     # Accounts (admins only)
     app.register_blueprint(signed_in(users.bp, "admin"), url_prefix="/api/users")
 

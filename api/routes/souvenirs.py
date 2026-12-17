@@ -1,4 +1,4 @@
-"""Local Souvenir Storefront: browse crafts (everyone), manage them (merchants).   /api/souvenirs"""
+"""TravelMart: browse travel products (everyone), manage them (merchants).   /api/souvenirs"""
 from bson import ObjectId
 from flask import Blueprint
 
@@ -28,20 +28,25 @@ def pick(data):
 def find_souvenir(product_id):
     if not is_object_id(product_id):
         raise ApiError(400, "Invalid product id")
-    product = db[SOUVENIRS].find_one({"_id": oid(product_id)})
+    product = db[SOUVENIRS].find_one({
+        "_id": oid(product_id),
+        "category": {"$in": souvenir_model.CATEGORIES}
+    })
     if not product:
-        raise ApiError(404, "Souvenir not found")
+        raise ApiError(404, "Product not found")
     return product
 
 
 @bp.get("")
 def list_souvenirs():
     """GET /api/souvenirs?search=&district=&category=&sort=featured|price_asc|price_desc|newest"""
-    query = {}
+    query = {"category": {"$in": souvenir_model.CATEGORIES}}
     district, category, search = arg("district"), arg("category"), arg("search").strip()
     if district and district.lower() != "all":
         query["district"] = equals_ignoring_case(district.strip())
     if category and category != "all":
+        if category not in souvenir_model.CATEGORIES:
+            raise ApiError(400, "Invalid TravelMart category")
         query["category"] = category
     if search:
         query["$or"] = [{"name": contains(search)}, {"district": contains(search)}, {"tag": contains(search)}, {"category": contains(search)}]
@@ -62,7 +67,7 @@ def create_souvenir():
     t = now()
     product = {"_id": ObjectId(), **fields, "createdAt": t, "updatedAt": t}
     db[SOUVENIRS].insert_one(product)
-    return reply(201, message="Souvenir created", product=product)
+    return reply(201, message="Product created", product=product)
 
 
 @bp.put("/<product_id>")
@@ -75,7 +80,7 @@ def update_souvenir(product_id):
     fields = check("Souvenir", souvenir_model.FIELDS, {**product, **changes})
     fields["updatedAt"] = now()
     db[SOUVENIRS].update_one({"_id": product["_id"]}, {"$set": fields})
-    return reply(message="Souvenir updated", product={**product, **fields})
+    return reply(message="Product updated", product={**product, **fields})
 
 
 @bp.delete("/<product_id>")
@@ -84,4 +89,4 @@ def delete_souvenir(product_id):
     product = find_souvenir(product_id)
     db[SOUVENIRS].delete_one({"_id": product["_id"]})
     db[CARTS].update_many({}, {"$pull": {"items": {"product": product["_id"]}}})  # take it out of every bag
-    return reply(message="Souvenir deleted", id=product["_id"])
+    return reply(message="Product deleted", id=product["_id"])

@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { Link, useOutletContext } from "react-router-dom";
 import { useApi } from "../../lib/useApi";
 import { useSession } from "../../lib/SessionContext";
@@ -14,6 +15,7 @@ const cards = [
 ];
 
 export default function Dashboard() {
+  const { t } = useLanguage();
   const { user } = useSession();
   const { stats } = useOutletContext();
   const recent = useApi("/api/admin/hotels?status=all&limit=6");
@@ -22,8 +24,8 @@ export default function Dashboard() {
     <div>
       <div className="flex justify-between">
         <div>
-          <div className="eyebrow">Overview</div>
-          <h2 className="page-title mt-[9px]">Dashboard</h2>
+          <div className="eyebrow">{t("Overview")}</div>
+          <h2 className="page-title mt-[9px]">{t("Dashboard")}</h2>
           <p className="mt-1.5 text-sm leading-[21px] text-muted">Welcome back, {user?.name.split(" ")[0]}. Here’s your hotel application overview.</p>
         </div>
         <div className="mt-[43px] text-xs leading-[18px] text-muted">{formatLongDate(new Date())}</div>
@@ -46,10 +48,10 @@ export default function Dashboard() {
       <section className="mt-[38px]">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-semibold leading-[27px] text-ink">Recent applications</h3>
+            <h3 className="text-lg font-semibold leading-[27px] text-ink">{t("Recent applications")}</h3>
             <p className="mt-[5px] text-[13px] leading-5 text-muted">The latest hotels joining GhurboDesh.</p>
           </div>
-          <Link to="/admin/all" className="btn-secondary mt-0.5 h-9 w-[180px] text-xs text-ink">View all applications</Link>
+          <Link to="/admin/all" className="btn-secondary mt-0.5 h-9 w-[180px] text-xs text-ink">{t("View all applications")}</Link>
         </div>
         <div className="card mt-4 overflow-hidden">
           {recent.loading && <Loading />}

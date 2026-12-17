@@ -11,6 +11,8 @@ export default function RequireAuth({ roles, children }) {
   if (checking) return <Loading label="Signing you in…" />;
   if (!user && signedOut) return <Navigate to="/login" replace />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(here)}`} replace />;
+  // a password set by the hotel manager has to be replaced first
+  if (user.mustChangePassword) return <Navigate to={`/account/password?next=${encodeURIComponent(here)}`} replace />;
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="mx-auto max-w-md py-24 text-center">

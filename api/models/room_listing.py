@@ -9,6 +9,7 @@ AMENITIES = ["Wi-Fi", "Air conditioning", "Breakfast", "Parking", "Balcony", "Ki
 FIELDS = {
     "hotel": Field(ObjectId, required=True),
     "roomName": Field(str, required=True, trim=True),
+    "inventoryType": Field(str, default="", trim=True),
     "roomType": Field(str, required=True, enum=ROOM_TYPES),
     "baseRate": Field(float, required=True, min=1),  # BDT per night
     "guestCapacity": Field(float, required=True, min=1, max=10, integer=True),

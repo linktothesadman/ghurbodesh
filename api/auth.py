@@ -18,6 +18,8 @@ from database import USERS, db, is_object_id, oid
 from errors import ApiError
 
 STAFF = ("frontdesk", "hotel_manager", "admin")
+# What an account whose password was set by someone else can still open before choosing its own
+PASSWORD_PAGES = ("auth.me", "auth.change_password")
 
 
 def _lifetime(text):
@@ -63,6 +65,8 @@ def check_signed_in(*roles):
         raise ApiError(401, "Please sign in first")
     if roles and user.get("role") not in roles:
         raise ApiError(403, "Your account does not have access to this")
+    if user.get("mustChangePassword") and request.endpoint not in PASSWORD_PAGES:
+        raise ApiError(403, "Choose your own password first: the one you were given only works once")
     g.user = user
     return user
 
