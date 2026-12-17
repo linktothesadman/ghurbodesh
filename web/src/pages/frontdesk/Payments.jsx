@@ -33,7 +33,7 @@ export default function Payments() {
           <Stat label="Received" value={taka(s.received)} />
           <Stat label="Paid bookings" value={s.count} />
           <Stat label="Taken at the desk" value={taka(s.atDesk)} />
-          <Stat label="Declined attempts" value={s.declined} />
+          <Stat label="Refunded" value={taka(s.refunded)} />
         </div>
       )}
 
@@ -85,7 +85,7 @@ export default function Payments() {
                     <td className="px-5 py-3 text-ink-2">{p.takenAt === "desk" ? `At the desk${p.takenBy ? ` by ${p.takenBy}` : ""}` : "Online"}</td>
                     <td className="px-5 py-3 text-ink-2">{formatDate(p.date)}<div className="text-xs text-muted">{formatTime(p.date)}</div></td>
                     <td className="px-5 py-3 font-semibold text-ink">{taka(p.amount)}</td>
-                    <td className="px-5 py-3"><StatusBadge status={p.status === "success" ? "paid" : "failed_payment"} /></td>
+                    <td className="px-5 py-3"><StatusBadge status={p.status === "success" ? "paid" : "failed_payment"} />{p.refunded > 0 && <div className="mt-1 text-[11px] text-muted">{taka(p.refunded)} refunded</div>}</td>
                   </tr>
                 ))}
               </tbody>

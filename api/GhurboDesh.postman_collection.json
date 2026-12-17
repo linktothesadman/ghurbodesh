@@ -550,7 +550,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sajek Valley Cottage\",\n  \"district\": \"Rangamati\",\n  \"address\": \"Ruilui Para, Sajek\",\n  \"starRating\": 3,\n  \"amenities\": [\n    \"Mountain View\",\n    \"Restaurant\"\n  ],\n  \"roomTypes\": [\n    {\n      \"type\": \"Cottage\",\n      \"pricePerNight\": 5000,\n      \"capacity\": 3\n    }\n  ],\n  \"distanceFromCenterKm\": 1\n}",
+              "raw": "{\n  \"name\": \"Sajek Valley Cottage\",\n  \"district\": \"Rangamati\",\n  \"address\": \"Ruilui Para, Sajek\",\n  \"starRating\": 3,\n  \"amenities\": [\n    \"Mountain View\",\n    \"Restaurant\"\n  ],\n  \"roomTypes\": [\n    {\n      \"type\": \"Cottage\",\n      \"pricePerNight\": 5000,\n      \"capacity\": 3\n    }\n  ],\n  \"distanceFromCenterKm\": 1,\n  \"tradeLicense\": {\n    \"number\": \"TRAD/RANG/2026/0412\",\n    \"validUntil\": \"2027-06-30\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -649,7 +649,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomName\": \"Tea Garden Suite\",\n  \"roomType\": \"Suite\",\n  \"baseRate\": 8500,\n  \"guestCapacity\": 3,\n  \"amenities\": [\n    \"Wi-Fi\",\n    \"Air conditioning\",\n    \"Breakfast\"\n  ],\n  \"description\": \"Spacious suite with a balcony over the tea garden.\",\n  \"imageUrl\": \"https://example.com/riverside-suite.jpg\",\n  \"status\": \"published\",\n  \"hotel\": \"srimangal-tea-valley-resort\"\n}",
+              "raw": "{\n  \"roomName\": \"Tea Garden Cottage\",\n  \"roomType\": \"Suite\",\n  \"baseRate\": 8500,\n  \"guestCapacity\": 3,\n  \"amenities\": [\n    \"Wi-Fi\",\n    \"Air conditioning\",\n    \"Breakfast\"\n  ],\n  \"description\": \"Cottage with a private balcony over the tea garden.\",\n  \"imageUrl\": \"https://example.com/riverside-suite.jpg\",\n  \"status\": \"published\",\n  \"hotel\": \"srimangal-tea-valley-resort\",\n  \"inventoryType\": \"Cottage\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -693,7 +693,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomName\": \"Executive Corner Suite\",\n  \"roomType\": \"Suite\",\n  \"baseRate\": 12000,\n  \"guestCapacity\": 3,\n  \"amenities\": [\n    \"Wi-Fi\",\n    \"Air conditioning\",\n    \"Breakfast\"\n  ],\n  \"description\": \"Corner suite with a work desk and breakfast.\",\n  \"imageUrl\": \"https://example.com/riverside-suite.jpg\",\n  \"status\": \"draft\",\n  \"hotel\": \"srimangal-tea-valley-resort\"\n}",
+              "raw": "{\n  \"roomName\": \"Hill View Draft Room\",\n  \"roomType\": \"Suite\",\n  \"baseRate\": 12000,\n  \"guestCapacity\": 3,\n  \"amenities\": [\n    \"Wi-Fi\",\n    \"Air conditioning\",\n    \"Breakfast\"\n  ],\n  \"description\": \"Corner suite with a work desk and breakfast.\",\n  \"imageUrl\": \"https://example.com/riverside-suite.jpg\",\n  \"status\": \"draft\",\n  \"hotel\": \"srimangal-tea-valley-resort\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -907,7 +907,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Terracotta elephant\",\n  \"category\": \"Pottery\",\n  \"district\": \"Dhaka\",\n  \"price\": 650,\n  \"stock\": 20,\n  \"tag\": \"Clay\",\n  \"description\": \"Hand-moulded terracotta elephant.\",\n  \"imageUrl\": \"https://example.com/elephant.jpg\",\n  \"isFeatured\": true\n}",
+              "raw": "{\n  \"name\": \"Memory foam neck pillow\",\n  \"category\": \"Travel Accessories\",\n  \"district\": \"Dhaka\",\n  \"price\": 650,\n  \"stock\": 20,\n  \"tag\": \"Comfort\",\n  \"description\": \"Soft neck pillow for long bus and train rides.\",\n  \"imageUrl\": \"https://example.com/neck-pillow.jpg\",\n  \"isFeatured\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -934,7 +934,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/souvenirs?search=terra&district=Dhaka&category=Pottery&sort=price_asc",
+              "raw": "{{baseUrl}}/api/souvenirs?search=pillow&district=Dhaka&category=Travel%20Accessories&sort=price_asc",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -945,7 +945,7 @@
               "query": [
                 {
                   "key": "search",
-                  "value": "terra"
+                  "value": "pillow"
                 },
                 {
                   "key": "district",
@@ -953,7 +953,7 @@
                 },
                 {
                   "key": "category",
-                  "value": "Pottery"
+                  "value": "Travel Accessories"
                 },
                 {
                   "key": "sort",
@@ -1706,7 +1706,12 @@
               ]
             },
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/bookings/{{newBookingRef}}/cancel",
               "host": [
@@ -1719,7 +1724,16 @@
                 "cancel"
               ]
             },
-            "description": ""
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRefundMinor\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

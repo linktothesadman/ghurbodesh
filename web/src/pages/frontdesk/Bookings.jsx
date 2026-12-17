@@ -111,7 +111,10 @@ function CancelDialog({ booking, onClose, onDone }) {
     <Dialog open onClose={onClose} labelledBy="cancel-title">
       <form onSubmit={save}>
         <h2 id="cancel-title" className="text-xl font-semibold text-ink">Cancel {booking.bookingRef}?</h2>
-        <p className="mt-1 text-sm text-muted">{booking.guestName}'s check-in code stops working and the guest gets an email.</p>
+        <p className="mt-1 text-sm text-muted">{booking.guestName}'s check-in code stops working and the guest gets an email.
+          {booking.paymentStatus === "paid" && (booking.source === "online" && !booking.paidAtDesk
+            ? " The refund follows the hotel's cancellation policy and goes back to the guest's online payment."
+            : " It was paid at the desk: Accounts pays the guest back.")}</p>
         <label className="mt-4 block text-xs text-muted">Reason
           <textarea className="input mt-1 h-24 py-2" required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Guest called to cancel" />
         </label>
@@ -126,7 +129,8 @@ function CancelDialog({ booking, onClose, onDone }) {
 }
 
 function MoveDialog({ booking, onClose, onDone }) {
-  const rooms = useApi(`/api/frontdesk/hotels/${booking.hotel?.slug}/rooms${qs({ type: booking.roomType, status: "available" })}`);
+  const kind = booking.inventoryType || booking.roomType;
+  const rooms = useApi(`/api/frontdesk/hotels/${booking.hotel?.slug}/rooms${qs({ type: kind, status: "available" })}`);
   const [room, setRoom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -148,12 +152,12 @@ function MoveDialog({ booking, onClose, onDone }) {
         {rooms.loading && <Loading />}
         <ErrorNote error={rooms.error} />
         {rooms.data && (
-          <label className="mt-4 block text-xs text-muted">Free {booking.roomType} room
+          <label className="mt-4 block text-xs text-muted">Free {kind} room
             <select className="input mt-1" required value={room} onChange={(e) => setRoom(e.target.value)}>
               <option value="">Pick a room</option>
               {rooms.data.rooms.map((r) => <option key={r._id} value={r.roomNumber}>Room {r.roomNumber}{r.floor != null ? ` · floor ${r.floor}` : ""}</option>)}
             </select>
-            {!rooms.data.rooms.length && <span className="mt-1 block text-rejected">No free {booking.roomType} rooms right now.</span>}
+            {!rooms.data.rooms.length && <span className="mt-1 block text-rejected">No free {kind} rooms right now.</span>}
           </label>
         )}
         <ErrorNote error={error} className="mt-3" />

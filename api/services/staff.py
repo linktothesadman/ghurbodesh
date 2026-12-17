@@ -39,6 +39,7 @@ EVERYTHING = sorted({p for r in STAFF_ROLES.values() for p in r["permissions"]})
 # What each staff route needs. A route of a guarded blueprint that is missing here is closed to front-desk accounts.
 ENDPOINT_PERMISSIONS = {
     "frontdesk.my_hotels": None,
+    "frontdesk.staff_properties": None,
     "frontdesk.get_arrivals": "bookings",
     "frontdesk.search_booking": "bookings",
     "frontdesk.get_rooms": "rooms",

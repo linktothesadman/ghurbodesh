@@ -26,6 +26,8 @@ from mailer import send_mail
 from models import booking as booking_model
 from routes.payment import bill_lines, next_invoice_no, receipt_for, total
 from services.booking import cancellation_email
+from services.cancellation_process import prepare_cancellation, process_cancellation
+from services.inventory_lock import synchronized_inventory
 from services.checkin import staff_member
 from services.otp import OTP_MINUTES, issue_otp
 from services.staff import STAFF_ROLES, permissions_for, require_hotel_access, staff_role, hotels_for
@@ -84,6 +86,7 @@ def room_board(hotel_id):
 
 
 @bp.patch("/rooms/<room_id>")
+@synchronized_inventory
 def set_room_status(room_id):
     status = str(body().get("status") or "")
     if status not in ROOM_STATUSES:
@@ -106,6 +109,7 @@ def set_room_status(room_id):
 # ---- Front Desk Supervisor ----
 
 @bp.post("/bookings/<ref>/cancel")
+@synchronized_inventory
 def cancel(ref):
     booking = booking_by_ref(ref)
     reason = str(body().get("reason") or "").strip()
@@ -113,6 +117,25 @@ def cancel(ref):
         raise ApiError(400, "Write why the booking is cancelled")
     if booking["status"] != "confirmed":
         raise ApiError(409, f"Only bookings that are not checked in can be cancelled; this one is {booking['status'].replace('_', ' ')}")
+    if booking.get("cancellationPending"):
+        raise ApiError(409, "This booking is already being cancelled")
+    online_payment = db[PAYMENTS].find_one({"booking": booking["_id"], "status": "success", "provider": "stripe"}, {"_id": 1})
+    if booking.get("user") and not booking.get("paidAtDesk") and (online_payment or booking.get("paymentStatus") == "unpaid"):
+        # Online bookings go through the guest's cancellation policy: the refund goes back to their Stripe payment
+        _, _, quote = prepare_cancellation(booking["_id"], booking["user"])
+        record = process_cancellation(booking["_id"], booking["user"], quote["refundMinor"])
+        t = now()
+        db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$set": {"cancelledBy": staff_member(), "cancelReason": reason[:300], "updatedAt": t}})
+        booking = db[BOOKINGS].find_one({"_id": booking["_id"]})
+        populate(booking, "hotel", HOTELS, ["name", "slug", "district"])
+        email = guest_email(booking)
+        if email:
+            subject, html = cancellation_email(booking, booking["hotel"])
+            send_mail(email, subject, html, kind="booking_cancelled", booking=booking["_id"])
+        refund = f" BDT {record['refundAmount']:,.0f} refunded to the guest ({record['refundPercentage']}%)." if record.get("refundAmount") else ""
+        return reply(message=f"Booking {booking['bookingRef']} cancelled.{refund}", booking=with_rooms(booking), cancellation=record)
+    # Walk-ins, bookings paid at the desk and older bookings without an online payment record:
+    # any refund is paid back at the desk by Accounts
     t = now()
     changes = {"status": "cancelled", "cancelledAt": t, "cancelledBy": staff_member(), "cancelReason": reason[:300], "updatedAt": t}
     result = db[BOOKINGS].update_one({"_id": booking["_id"], "status": "confirmed", "stripeLock": {"$exists": False}},
@@ -146,6 +169,7 @@ def resend_code(ref):
 
 
 @bp.post("/bookings/<ref>/move-room")
+@synchronized_inventory
 def move_room(ref):
     booking = booking_by_ref(ref)
     number = str(body().get("roomNumber") or "").strip()
@@ -157,10 +181,10 @@ def move_room(ref):
     if old and old["roomNumber"] == number:
         raise ApiError(400, f"The guest is already in room {number}")
     new = db[ROOMS].find_one_and_update(
-        {"hotel": booking["hotel"], "roomNumber": number, "type": booking["roomType"], "status": "available"},
+        {"hotel": booking["hotel"], "roomNumber": number, "type": booking.get("inventoryType") or booking["roomType"], "status": "available"},
         {"$set": {"status": "occupied", "updatedAt": now()}})
     if not new:
-        raise ApiError(409, f"Room {number} is not a free {booking['roomType']} room")
+        raise ApiError(409, f"Room {number} is not a free {booking.get('inventoryType') or booking['roomType']} room")
     if old:
         db[ROOMS].update_one({"_id": old["_id"]}, {"$set": {"status": "cleaning", "updatedAt": now()}})
     move = {"from": old["roomNumber"] if old else None, "to": number, "at": now(), "by": staff_member()}
@@ -183,17 +207,18 @@ def payments(hotel_id):
         out.append({"transactionId": p["transactionId"], "invoiceNo": p.get("invoiceNo"), "status": p["status"], "method": p["method"],
                     "amount": p["amount"], "date": p.get("createdAt"), "bookingRef": b.get("bookingRef"), "guestName": b.get("guestName"),
                     "takenAt": "desk" if p.get("takenBy") else "online", "takenBy": (p.get("takenBy") or {}).get("name"),
-                    "failureReason": p.get("failureReason")})
+                    "failureReason": p.get("failureReason"), "refunded": (p.get("refund") or {}).get("refundAmount") or 0})
     paid = [p for p in out if p["status"] == "success"]
     summary = {"received": sum(p["amount"] for p in paid), "count": len(paid),
-               "atDesk": sum(p["amount"] for p in paid if p["takenAt"] == "desk"), "declined": len(out) - len(paid)}
+               "atDesk": sum(p["amount"] for p in paid if p["takenAt"] == "desk"), "declined": len(out) - len(paid),
+               "refunded": sum(p["refunded"] for p in paid)}
     return reply(hotel=hotel["name"], summary=summary, payments=out)
 
 
 @bp.get("/hotels/<hotel_id>/unpaid")
 def unpaid(hotel_id):
     hotel = staff_hotel(hotel_id)
-    query = {"hotel": hotel["_id"], "paymentStatus": "unpaid", "status": {"$in": ["confirmed", "checked_in", "checked_out"]}}
+    query = {"hotel": hotel["_id"], "paymentStatus": "unpaid", "status": {"$in": ["confirmed", "checked_in", "checked_out"]}, "cancellationPending": {"$ne": True}}
     if arg("ref"):
         query["bookingRef"] = arg("ref").upper()
     bookings = list(db[BOOKINGS].find(query).sort("checkInDate", 1).limit(100))
@@ -202,6 +227,7 @@ def unpaid(hotel_id):
 
 
 @bp.post("/bookings/<ref>/pay")
+@synchronized_inventory
 def take_payment(ref):
     booking = booking_by_ref(ref)
     data = body()
@@ -217,10 +243,10 @@ def take_payment(ref):
     items = bill_lines(booking)
     amount = total(items)
     claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "paymentStatus": "unpaid", "stripeLock": {"$exists": False}},
-                                               {"$set": {"paymentStatus": "paid", "paidAt": now(), "updatedAt": now()}})
+                                               {"$set": {"paymentStatus": "paid", "paidAt": now(), "paidAtDesk": True, "updatedAt": now()}})
     if not claimed:
         raise ApiError(409, "This booking is already paid")
-    base = {"transactionId": "TXN" + secrets.token_hex(6).upper(), "booking": booking["_id"], "user": booking.get("user"),
+    base = {"provider": "desk", "currency": "BDT", "transactionId": "TXN" + secrets.token_hex(6).upper(), "booking": booking["_id"], "user": booking.get("user"),
             "method": method, "paymentReference": reference or "Cash at the desk", "amount": amount, "items": items,
             "status": "success", "takenBy": staff_member()}
     payment = None
@@ -233,7 +259,7 @@ def take_payment(ref):
             break
         except DuplicateKeyError as err:
             if "invoiceNo" not in str(err) or attempt == 4:
-                db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$set": {"paymentStatus": "unpaid"}, "$unset": {"paidAt": 1}})
+                db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$set": {"paymentStatus": "unpaid"}, "$unset": {"paidAt": 1, "paidAtDesk": 1}})
                 raise
     if booking.get("source") == "online" and booking["status"] == "confirmed":
         email = guest_email(booking)

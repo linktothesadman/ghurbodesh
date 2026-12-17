@@ -1,3 +1,5 @@
+import { useLanguage } from "../../lib/LanguageContext";
+import HotelPhotoManager from "./HotelPhotoManager";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon";
@@ -6,26 +8,38 @@ import SafeImage from "../../components/SafeImage";
 import StatusBadge from "../../components/StatusBadge";
 import { Loading, ErrorNote, Empty } from "../../components/States";
 import { useApi } from "../../lib/useApi";
-import { api, qs } from "../../lib/api";
+import { api, qs, getToken } from "../../lib/api";
 import { taka } from "../../lib/format";
+import PhysicalInventory from "./PhysicalInventory";
 
 const ROOM_TYPES = ["Suite", "Double", "Family", "Single", "Twin"];
 const AMENITIES = ["Wi-Fi", "Air conditioning", "Breakfast", "Parking", "Balcony", "Kitchenette"];
-const EMPTY = { roomName: "", roomType: "Suite", baseRate: "", guestCapacity: 2, amenities: [], description: "", imageUrl: "" };
+const EMPTY = { inventoryType: "", roomName: "", roomType: "Suite", baseRate: "", guestCapacity: 2, amenities: [], description: "", imageUrl: "" };
 
 // Property & Room Listing CRUD: create, edit, publish/unpublish and delete the rooms guests see
 export default function RoomListings() {
+  const { t } = useLanguage();
   const [params, setParams] = useSearchParams();
   const hotels = useApi("/api/rooms/properties");
-  const hotel = hotels.data?.hotels?.find((h) => h.slug === params.get("hotel"))?.slug || hotels.data?.hotels?.find((h) => h.slug === "srimangal-tea-valley-resort")?.slug || hotels.data?.hotels?.[0]?.slug;
+  const requestedHotel = params.get("hotel");
+  const properties = hotels.data?.hotels || [];
+
+  const selectedProperty = requestedHotel
+    ? properties.find(h => h.slug === requestedHotel)
+    : properties.find(h => h.slug === "srimangal-tea-valley-resort") || properties[0];
+
+  const hotel = selectedProperty?.slug;
+  const [hotelPhotoBusy, setHotelPhotoBusy] = useState(false);
   const [filters, setFilters] = useState({ search: "", type: "all", status: "all" });
   const [search, setSearch] = useState("");
 
   const rooms = useApi(hotel ? `/api/rooms${qs({ hotel, ...filters })}` : null);
   const stats = useApi(hotel ? `/api/rooms/stats/summary?hotel=${hotel}` : null);
+  const inventory = useApi(hotel ? `/api/rooms/inventory${qs({ hotel })}` : null);
   const [editing, setEditing] = useState(null); // null = new room
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -35,17 +49,69 @@ export default function RoomListings() {
     setForm(EMPTY);
   }, [hotel]);
 
-  const reload = () => { rooms.reload(); stats.reload(); };
+  const reload = () => { rooms.reload(); stats.reload(); inventory.reload(); };
   const startNew = () => { setEditing(null); setForm(EMPTY); setError(null); };
   const startEdit = (r) => {
     setEditing(r);
-    setForm({ roomName: r.roomName, roomType: r.roomType, baseRate: String(r.baseRate), guestCapacity: r.guestCapacity, amenities: r.amenities, description: r.description, imageUrl: r.imageUrl });
+    setForm({ inventoryType: r.inventoryType || "", roomName: r.roomName, roomType: r.roomType, baseRate: String(r.baseRate), guestCapacity: r.guestCapacity, amenities: r.amenities, description: r.description, imageUrl: r.imageUrl });
     setError(null);
   };
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const toggleAmenity = (a) => setForm((f) => ({ ...f, amenities: f.amenities.includes(a) ? f.amenities.filter((x) => x !== a) : [...f.amenities, a] }));
 
+  async function uploadImage(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!hotel) {
+      return setError(new Error("Select a property first"));
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return setError(new Error("Choose a JPEG, PNG or WebP image"));
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      return setError(new Error("Image must be smaller than 5 MB"));
+    }
+
+    setUploading(true);
+    setError(null);
+
+    try {
+      const data = new FormData();
+      data.append("hotel", hotel);
+      data.append("image", file);
+
+      const response = await fetch("/api/rooms/images", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`
+        },
+        body: data
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Image upload failed");
+      }
+
+      setForm((f) => ({ ...f, imageUrl: result.imageUrl }));
+      setNotice("Image uploaded successfully. Save the room to apply it.");
+    } catch (err) {
+      setError(err);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function save(status) {
+    if (uploading) return;
+    if (status === "published" && !form.inventoryType) {
+      return setError(new Error("Link physical inventory before publishing"));
+    }
     if (!form.roomName.trim()) return setError(new Error("Room name is required"));
     if (!(Number(form.baseRate) > 0)) return setError(new Error("Base rate must be more than 0"));
     setBusy(true);
@@ -95,13 +161,13 @@ export default function RoomListings() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="eyebrow">Manage your property</div>
-          <h1 className="page-title mt-1">Room listings</h1>
+          <div className="eyebrow">{t("Manage your property")}</div>
+          <h1 className="page-title mt-1">{t("Room listings")}</h1>
           <p className="mt-1 text-[15px] text-muted">Create, update and publish the rooms guests see. Keep rates, capacity and amenities current.</p>
         </div>
         <label className="w-[280px]">
-          <span className="text-xs text-muted">Property</span>
-          <select className="input mt-1" value={hotel || ""} onChange={(e) => setParams({ hotel: e.target.value })}>
+          <span className="text-xs text-muted">{t("Property")}</span>
+          <select disabled={uploading || busy || hotelPhotoBusy} className="input mt-1" value={hotel || ""} onChange={(e) => setParams({ hotel: e.target.value })}>
             {(hotels.data?.hotels || []).map((h) => <option key={h._id} value={h.slug}>{h.name}</option>)}
           </select>
           {hotel && <Link to={`/hotels/${hotel}`} target="_blank" className="mt-1.5 block text-right text-xs font-medium text-brand hover:underline">View the guest page ↗</Link>}
@@ -120,11 +186,23 @@ export default function RoomListings() {
         </div>
       )}
 
+      <div id="hotel-photo-management">
+        {hotel && (
+          <HotelPhotoManager
+            key={`hotel-photos-${selectedProperty._id}`}
+            hotel={selectedProperty._id}
+            hotelName={selectedProperty.name}
+            onBusy={setHotelPhotoBusy}
+          />
+        )}
+      </div>
+
+
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
         <section className="card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-ink">Your rooms</h2>
-            <button className="btn-primary" onClick={startNew}><Icon name="plus" size={16} /> Add new room</button>
+            <h2 className="text-lg font-semibold text-ink">{t("Your rooms")}</h2>
+            <button className="btn-primary" disabled={uploading || busy} onClick={startNew}><Icon name="plus" size={16} /> Add new room</button>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-[1fr_150px_150px]">
             <form onSubmit={(e) => { e.preventDefault(); setFilters((f) => ({ ...f, search: search.trim() })); }}>
@@ -153,16 +231,20 @@ export default function RoomListings() {
                 <SafeImage src={r.imageUrl} alt="" className="h-16 w-20 shrink-0 rounded-[6px]" icon="bed" />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-ink">{r.roomName}</div>
+                  <div className="text-xs text-muted">
+                    Inventory: {r.inventoryType || "Not linked"}
+                    {r.inventoryType && ` · ${(inventory.data?.inventory || []).find((i) => i.type === r.inventoryType)?.total ?? "—"} rooms`}
+                  </div>
                   <div className="text-xs text-muted">{r.roomType} · Sleeps {r.guestCapacity}{r.amenities.length ? ` · ${r.amenities.join(", ")}` : ""}</div>
                 </div>
                 <div className="text-right">
                   <div className="font-semibold text-ink">{taka(r.baseRate)}</div>
-                  <div className="text-[11px] text-muted">per night</div>
+                  <div className="text-[11px] text-muted">{t("per night")}</div>
                 </div>
                 <button onClick={() => setStatus(r, r.status === "published" ? "draft" : "published")} title={r.status === "published" ? "Unpublish" : "Publish"}>
                   <StatusBadge status={r.status} className="min-w-[78px] justify-center" />
                 </button>
-                <button className="btn-secondary h-9 px-3" onClick={() => startEdit(r)}><Icon name="edit" size={15} /> Edit</button>
+                <button className="btn-secondary h-9 px-3" disabled={uploading || busy} onClick={() => startEdit(r)}><Icon name="edit" size={15} /> {t("Edit")}</button>
                 <button className="btn-danger-outline h-9 px-3" onClick={() => setDeleting(r)} aria-label={`Delete ${r.roomName}`}><Icon name="trash" size={15} /></button>
               </div>
             )) : <Empty title="No rooms here yet">Add a room to start taking bookings{hotelName ? ` at ${hotelName}` : ""}.</Empty>)}
@@ -173,18 +255,48 @@ export default function RoomListings() {
           <h2 className="text-lg font-semibold text-ink">{editing ? "Edit room" : "Add a room"}</h2>
           <p className="mt-1 text-xs text-muted">{editing ? `Editing ${editing.roomName}.` : "Guests will see this listing once you publish it."}</p>
           <div className="mt-5 grid grid-cols-2 gap-4">
-            <label className="col-span-2"><span className="text-xs text-muted">Room name</span><input className="input mt-1 bg-surface" value={form.roomName} onChange={set("roomName")} placeholder="Tea Garden Suite" /></label>
-            <label className="col-span-2"><span className="text-xs text-muted">Room category</span>
+            <label className="col-span-2"><span className="text-xs text-muted">{t("Room name")}</span><input className="input mt-1 bg-surface" value={form.roomName} onChange={set("roomName")} placeholder="Tea Garden Suite" /></label>
+            <label className="col-span-2"><span className="text-xs text-muted">{t("Room category")}</span>
               <select className="input mt-1 bg-surface" value={form.roomType} onChange={set("roomType")}>{ROOM_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
             </label>
-            <label><span className="text-xs text-muted">Base rate (৳ per night)</span><input className="input mt-1 bg-surface" type="number" min="1" value={form.baseRate} onChange={set("baseRate")} placeholder="8500" /></label>
-            <label><span className="text-xs text-muted">Guest capacity</span>
+
+            <label className="col-span-2">
+              <span className="text-xs text-muted">
+                Physical room inventory
+              </span>
+              <select
+                className="input mt-1 bg-surface"
+                value={form.inventoryType}
+                onChange={set("inventoryType")}
+                disabled={Boolean(editing?.inventoryType) || busy || uploading || inventory.loading || Boolean(inventory.error)}
+              >
+                <option value="">Not linked — draft only</option>
+                {(inventory.data?.inventory || []).map((item) => (
+                  <option
+                    key={item.type}
+                    value={item.type}
+                    disabled={Boolean(item.listingId && item.listingId !== editing?._id)}
+                  >
+                    {item.type} — {item.total} rooms
+                    {item.listingName ? ` (Linked: ${item.listingName})` : ""}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-muted">
+                {editing?.inventoryType
+                  ? "Inventory link is locked to protect reservations."
+                  : "Select the physical rooms this listing represents."}
+              </p>
+              <ErrorNote error={inventory.error} onRetry={inventory.reload} />
+            </label>
+            <label><span className="text-xs text-muted">{t("Base rate (৳ per night)")}</span><input className="input mt-1 bg-surface" type="number" min="1" value={form.baseRate} onChange={set("baseRate")} placeholder="8500" /></label>
+            <label><span className="text-xs text-muted">{t("Guest capacity")}</span>
               <select className="input mt-1 bg-surface" value={form.guestCapacity} onChange={set("guestCapacity")}>
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} guest{n > 1 ? "s" : ""}</option>)}
               </select>
             </label>
             <div className="col-span-2">
-              <span className="text-xs text-muted">Amenities</span>
+              <span className="text-xs text-muted">{t("Amenities")}</span>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {AMENITIES.map((a) => {
                   const on = form.amenities.includes(a);
@@ -193,26 +305,91 @@ export default function RoomListings() {
                 })}
               </div>
             </div>
-            <label className="col-span-2"><span className="text-xs text-muted">Description</span>
+            <label className="col-span-2"><span className="text-xs text-muted">{t("Description")}</span>
               <textarea className="input mt-1 h-24! resize-none bg-surface py-2" value={form.description} onChange={set("description")} placeholder="Describe the room, the view and what makes it special." />
             </label>
-            <label className="col-span-2"><span className="text-xs text-muted">Image link</span><input className="input mt-1 bg-surface" type="url" value={form.imageUrl} onChange={set("imageUrl")} placeholder="https://…/riverside-suite.jpg" /></label>
+          <div className="col-span-2 space-y-3">
+            <span className="text-xs font-medium text-muted">
+              Room photograph
+            </span>
+
+            {form.imageUrl && (
+              <div className="overflow-hidden rounded-lg border border-line">
+                <SafeImage
+                  key={form.imageUrl}
+                  src={form.imageUrl}
+                  alt="Room photograph preview"
+                  className="h-44 w-full"
+                  icon="bed"
+                />
+              </div>
+            )}
+
+            <label className="block">
+              <input
+                className="block w-full rounded-lg border border-line p-3 text-sm"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={uploading || busy || !hotel}
+                onChange={uploadImage}
+              />
+            </label>
+
+            <p className="text-xs text-muted">
+              {uploading
+                ? "Uploading photograph..."
+                : "JPEG, PNG or WebP. Maximum 5 MB."}
+            </p>
+
+            <label className="block">
+              <span className="text-xs text-muted">
+                Or use an image link
+              </span>
+              <input
+                className="input mt-1 bg-surface"
+                type="text"
+                value={form.imageUrl}
+                disabled={uploading || busy}
+                onChange={set("imageUrl")}
+                placeholder="https://example.com/room.jpg"
+              />
+            </label>
+
+            {form.imageUrl && (
+              <button
+                type="button"
+                disabled={uploading || busy}
+                className="btn-secondary w-full"
+                onClick={() => setForm((f) => ({ ...f, imageUrl: "" }))}
+              >
+                Remove photograph
+              </button>
+            )}
+          </div>
           </div>
           <ErrorNote error={error} className="mt-4" />
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <button className="btn-primary h-11" disabled={busy}>{editing ? "Save & publish" : "Publish room"}</button>
-            <button type="button" className="btn-secondary h-11" disabled={busy} onClick={() => save("draft")}>Save draft</button>
+            <button className="btn-primary h-11" disabled={busy || uploading}>{editing ? "Save & publish" : "Publish room"}</button>
+            <button type="button" className="btn-secondary h-11" disabled={busy || uploading} onClick={() => save("draft")}>Save draft</button>
           </div>
-          {editing && <button type="button" className="mt-3 w-full text-center text-xs text-muted hover:text-ink" onClick={startNew}>Cancel editing</button>}
+          {editing && <button type="button" className="mt-3 w-full text-center text-xs text-muted hover:text-ink" disabled={uploading || busy} onClick={startNew}>{t("Cancel editing")}</button>}
         </form>
       </div>
 
+      {hotel && (
+        <PhysicalInventory
+          key={`physical-inventory-${hotel}`}
+          hotel={hotel}
+          onChange={reload}
+        />
+      )}
+
       <Dialog open={Boolean(deleting)} onClose={() => setDeleting(null)} labelledBy="delete-room">
-        <h2 id="delete-room" className="text-lg font-semibold text-ink">Delete this room?</h2>
+        <h2 id="delete-room" className="text-lg font-semibold text-ink">{t("Delete this room?")}</h2>
         <p className="mt-2 text-sm text-muted">{deleting?.roomName} will be removed and guests will no longer see it. This can't be undone.</p>
         <div className="mt-6 flex justify-end gap-3">
           <button className="btn-secondary h-10 px-5" onClick={() => setDeleting(null)} data-autofocus>Cancel</button>
-          <button className="btn-danger h-10 px-5" onClick={remove}>Delete room</button>
+          <button className="btn-danger h-10 px-5" onClick={remove}>{t("Delete room")}</button>
         </div>
       </Dialog>
     </div>

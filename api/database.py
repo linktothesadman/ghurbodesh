@@ -59,11 +59,76 @@ def ensure_indexes():
         (WISHLISTS, [("user", ASCENDING)], {"unique": True}),
         (EMAILS, [("to", ASCENDING), ("createdAt", ASCENDING)], {}),
     ]
+    # Payment integrity safeguards.
+    payment_indexes = [
+        (
+            PAYMENTS,
+            [("booking", ASCENDING)],
+            {
+                "name": "unique_successful_booking_payment",
+                "unique": True,
+                "partialFilterExpression": {"status": "success"}
+            }
+        ),
+        (
+            PAYMENTS,
+            [("stripePaymentIntent", ASCENDING)],
+            {
+                "name": "unique_hotel_stripe_intent",
+                "unique": True,
+                "partialFilterExpression": {
+                    "stripePaymentIntent": {"$type": "string"}
+                }
+            }
+        ),
+        (
+            "souvenirorders",
+            [("stripePaymentIntent", ASCENDING)],
+            {
+                "name": "unique_souvenir_stripe_intent",
+                "unique": True,
+                "partialFilterExpression": {
+                    "stripePaymentIntent": {"$type": "string"}
+                }
+            }
+        )
+    ]
+
+    payment_indexes.append((
+        "souvenirorders",
+        [("user", ASCENDING)],
+        {
+            "name": "unique_active_souvenir_checkout",
+            "unique": True,
+            "partialFilterExpression": {
+                "paymentStatus": {
+                    "$in": [
+                        "pending",
+                        "processing",
+                        "paid_needs_attention"
+                    ]
+                }
+            }
+        }
+    ))
+
+    for collection, keys, options in payment_indexes:
+        _database[collection].create_index(keys, **options)
+
     for collection, keys, options in indexes:
         try:
             _database[collection].create_index(keys, **options)
         except Exception:  # an index with the same keys already exists: keep it
             pass
+
+    db["roomlistings"].create_index(
+        [("hotel", 1), ("inventoryType", 1)],
+        unique=True,
+        partialFilterExpression={
+            "inventoryType": {"$gt": ""}
+        },
+        name="unique_hotel_listing_inventory"
+    )
 
 
 # ---- ids ----

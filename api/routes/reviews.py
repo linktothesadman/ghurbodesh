@@ -39,6 +39,9 @@ def _whole(text):
 
 def list_reviews(id_or_slug):
     hotel = find_hotel(id_or_slug)
+
+    if hotel.get("approvalStatus") != "approved":
+        raise ApiError(404, "Hotel not found")
     page = _whole(arg("page") or "1")
     limit = _whole(arg("limit") or arg("per_page") or "3")
     if page is None or page < 1 or limit is None or limit < 1 or limit > 50:
@@ -65,6 +68,9 @@ def list_reviews(id_or_slug):
 
 def rating_summary(id_or_slug):
     hotel = find_hotel(id_or_slug)
+
+    if hotel.get("approvalStatus") != "approved":
+        raise ApiError(404, "Hotel not found")
     counts = db[REVIEWS].aggregate([{"$match": {"hotel": hotel["_id"]}}, {"$group": {"_id": "$rating", "count": {"$sum": 1}}}])
     distribution = {str(stars): 0 for stars in range(1, 6)}
     for c in counts:

@@ -9,3 +9,11 @@ __pycache__/
 *.bak
 *.patch
 *.command
+
+# Private backups and temporary copies
+**/*backup*/
+**/*.bak
+**/*.backup
+**/*.old
+**/*.orig
+**/*~

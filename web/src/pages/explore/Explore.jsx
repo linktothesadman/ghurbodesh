@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
@@ -11,6 +12,7 @@ const matches = (h, q) => !q || `${h.name} ${h.district}`.toLowerCase().includes
 
 // Explore: verified hotels and heritage sites, each with a heart to save it to the wishlist
 export default function Explore() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(search.trim()), 250); return () => clearTimeout(t); }, [search]);
@@ -31,8 +33,8 @@ export default function Explore() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="eyebrow">Discover</div>
-          <h1 className="page-title mt-1">Explore Bangladesh</h1>
+          <div className="eyebrow">{t("Discover")}</div>
+          <h1 className="page-title mt-1">{t("Explore Bangladesh")}</h1>
           <p className="mt-1 text-[15px] text-muted">Tap the heart to save hotels and heritage sites, then plan your trip by district.</p>
         </div>
         <Link to="/wishlist" className="btn-secondary"><Icon name="heart" size={16} /> My wishlist ({wishlist.count})</Link>
@@ -40,12 +42,12 @@ export default function Explore() {
 
       <label className="relative block max-w-md">
         <Icon name="search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-        <input className="input pl-10" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or district" aria-label="Search places" />
+        <input className="input pl-10" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Search by name or district")} aria-label="Search places" />
       </label>
       <ErrorNote error={wishlist.error} />
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-ink">Verified hotels</h2>
+        <h2 className="mb-3 text-lg font-semibold text-ink">{t("Verified hotels")}</h2>
         {hotels.loading && !hotels.data ? <Loading /> : <ErrorNote error={hotels.error} onRetry={hotels.reload} />}
         {hotels.data && (hotelCards.length
           ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{hotelCards.map((p) => <PlaceCard key={p.itemId} place={p} />)}</div>
@@ -53,7 +55,7 @@ export default function Explore() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-ink">Heritage sites</h2>
+        <h2 className="mb-3 text-lg font-semibold text-ink">{t("Heritage sites")}</h2>
         {sites.loading && !sites.data ? <Loading /> : <ErrorNote error={sites.error} onRetry={sites.reload} />}
         {sites.data && (siteCards.length
           ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{siteCards.map((p) => <PlaceCard key={p.itemId} place={p} />)}</div>

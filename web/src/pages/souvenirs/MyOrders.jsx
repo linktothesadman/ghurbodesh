@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 
 import { Link } from "react-router-dom";
 import { useApi } from "../../lib/useApi";
@@ -5,22 +6,23 @@ import { taka } from "../../lib/format";
 import { Loading, ErrorNote } from "../../components/States";
 
 export default function MyOrders() {
+  const { t } = useLanguage();
   const list = useApi("/api/souvenir-orders");
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-3xl font-semibold">My orders</h1>
+      <h1 className="text-3xl font-semibold">{t("My orders")}</h1>
       <p className="text-muted">
-        Your independent souvenir purchases.
+        {t("Your TravelMart purchases.")}
       </p>
       {list.loading && <Loading />}
       <ErrorNote error={list.error} onRetry={list.reload}/>
       {list.data?.orders?.length === 0 && (
         <div className="card p-8">
-          <p>No souvenir orders yet.</p>
+          <p>{t("No TravelMart orders yet.")}</p>
           <Link to="/souvenirs"
             className="btn-primary mt-4 h-10 px-5">
-            Browse souvenirs
+            {t("Browse TravelMart")}
           </Link>
         </div>
       )}
@@ -36,7 +38,7 @@ export default function MyOrders() {
             <span className={o.paymentStatus === "paid"
               ? "text-green-700 font-semibold"
               : "text-amber-700 font-semibold"}>
-              {o.paymentStatus === "paid" ? "PAID" : o.paymentStatus}
+              {o.paymentStatus === "paid" ? t("PAID") : t(o.paymentStatus)}
             </span>
           </div>
           {o.items.map(i => (
@@ -47,17 +49,17 @@ export default function MyOrders() {
             </div>
           ))}
           <div className="border-t border-line pt-3 flex justify-between font-bold">
-            <span>Total</span>
+            <span>{t("Total")}</span>
             <span>{taka(o.amount)}</span>
           </div>
           <p className="text-sm text-muted">
-            Delivery: {o.delivery.address}
+            {t("Delivery")}: {o.delivery.address}
           </p>
           {["paid", "pending"].includes(o.paymentStatus) && (
             <Link className="text-brand font-medium"
               to={"/souvenirs/checkout?order=" + o._id}>
               {o.paymentStatus === "paid"
-                ? "View receipt" : "Check payment status"}
+                ? t("View receipt") : t("Check payment status")}
             </Link>
           )}
         </article>

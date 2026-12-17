@@ -8,6 +8,7 @@ from errors import ApiError
 from helpers import body, reply
 from models import booking as booking_model
 from services.checkin import check_in_booking, check_out_booking
+from services.inventory_lock import synchronized_inventory
 from services.otp import validate_otp
 from services.staff import require_hotel_access
 
@@ -42,6 +43,7 @@ def lookup(code):
 
 
 @bp.post("")
+@synchronized_inventory
 def check_in():
     """POST /api/checkin   { code, roomNumber?, idType?, idNumber? }
     Verifies the code, moves the booking from confirmed to checked_in and records the time."""
@@ -58,6 +60,7 @@ def check_in():
 
 
 @bp.post("/checkout")
+@synchronized_inventory
 def check_out():
     """POST /api/checkin/checkout   { code }
     Checks the guest out and sends the room for cleaning."""

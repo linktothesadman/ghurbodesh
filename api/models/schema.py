@@ -5,6 +5,7 @@ unknown fields dropped) and collects every problem into one 400 error, for examp
     RoomListing validation failed: baseRate: Path `baseRate` (0) is less than minimum allowed value (1).
 """
 from datetime import datetime, timezone
+import math
 
 from bson import ObjectId
 
@@ -36,13 +37,29 @@ class _Cast(Exception):
 
 def _number(value):
     if isinstance(value, bool):
-        return int(value)
+        raise _Cast()
+
     if isinstance(value, (int, float)):
-        return value
-    if isinstance(value, str) and value.strip():
+        n = value
+    elif isinstance(value, str) and value.strip():
         n = float(value)
-        return int(n) if n.is_integer() else n
-    raise _Cast()
+    else:
+        raise _Cast()
+
+    if isinstance(n, int):
+        if not -(2**63) <= n < 2**63:
+            raise _Cast()
+        return n
+
+    if not math.isfinite(n):
+        raise _Cast()
+
+    if n.is_integer():
+        if not -(2**63) <= n < 2**63:
+            raise _Cast()
+        return int(n)
+
+    return n
 
 
 def _cast(field, value):

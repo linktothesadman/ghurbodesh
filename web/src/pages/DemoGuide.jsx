@@ -14,7 +14,7 @@ const SECTIONS = [
       ["Verified guest reviews", "/hotels/inani-shore-resort/reviews", "Only guests who checked out can review."],
       ["Explore", "/explore", "Verified hotels and heritage sites with hearts."],
       ["Wishlist & destination planner", "/wishlist", "Saved places grouped by district."],
-      ["Souvenir storefront", "/souvenirs", "Add local crafts to the bag; they are paid with the trip."],
+      ["TravelMart", "/souvenirs", "Browse travel essentials and purchase them separately."],
       ["My trips", "/trips", "Upcoming and past bookings: pay, cancel, email the code again, see receipts, write reviews after checking out."],
       ["Pay for a trip", "/trips/GD-PAY001/pay", "Card opens Stripe's test checkout (card 4242 4242 4242 4242). bKash/Nagad OTP: 123456. Paying sends the check-in code."],
       ["Receipt & invoice", "/receipts/TXNREV0030000", "Printable invoice for a paid stay."],

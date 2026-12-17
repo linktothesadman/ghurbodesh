@@ -69,11 +69,39 @@ def create_app():
     app.register_blueprint(signed_in(cart.bp), url_prefix="/api/cart")
     from routes import souvenir_orders
     app.register_blueprint(signed_in(souvenir_orders.bp), url_prefix="/api/souvenir-orders")
+    # AI Travel Assistant - GhurboBot
+    from routes import ghurbobot
+    app.register_blueprint(
+        signed_in(ghurbobot.bp),
+        url_prefix="/api/ghurbobot"
+    )
+
+    # Occupancy & Availability Calendar
+    from routes import occupancy
+    app.register_blueprint(
+        signed_in(occupancy.bp, "hotel_manager", "admin"),
+        url_prefix="/api/occupancy"
+    )
+
     # Wishlist & Destination Planner
     app.register_blueprint(wishlist.sites_bp, url_prefix="/api/sites")
     app.register_blueprint(signed_in(wishlist.bp), url_prefix="/api/wishlist")
     # Emails (booking codes, receipts) and the in-app inbox
     app.register_blueprint(signed_in(emails.bp), url_prefix="/api/emails")
+    # Seasonal Rate Adjustment Engine
+    from routes import seasonal_rates
+    app.register_blueprint(
+        signed_in(seasonal_rates.bp, "hotel_manager", "admin"),
+        url_prefix="/api/seasonal-rates"
+    )
+
+    # Weather Advisory Widget
+    from routes import weather
+    app.register_blueprint(
+        weather.bp,
+        url_prefix="/api/weather"
+    )
+
     # Accounts (admins only)
     app.register_blueprint(signed_in(users.bp, "admin"), url_prefix="/api/users")
 
