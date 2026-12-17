@@ -8,6 +8,9 @@ import Dashboard from "./pages/admin/Dashboard";
 import HotelList from "./pages/admin/HotelList";
 import HotelDetails from "./pages/admin/HotelDetails";
 import CheckIn from "./pages/frontdesk/CheckIn";
+import Bookings from "./pages/frontdesk/Bookings";
+import RoomStatus from "./pages/frontdesk/RoomStatus";
+import Payments from "./pages/frontdesk/Payments";
 import Hotels from "./pages/hotels/Hotels";
 import Compare from "./pages/hotels/Compare";
 import Reviews from "./pages/hotels/Reviews";
@@ -26,6 +29,7 @@ import Wishlist from "./pages/explore/Wishlist";
 import DemoGuide from "./pages/DemoGuide";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
+import ChangePassword from "./pages/auth/ChangePassword";
 import { Empty, Loading } from "./components/States";
 import { homeFor, STAFF_ROLES, useSession } from "./lib/SessionContext";
 
@@ -41,6 +45,7 @@ export default function App() {
       <Route index element={<Home />} />
       <Route path="login" element={<Login />} />
       <Route path="register" element={<Register />} />
+      <Route path="account/password" element={<ChangePassword />} />
 
       <Route element={<PublicLayout />}>
         <Route path="demo" element={<DemoGuide />} />
@@ -69,6 +74,9 @@ export default function App() {
 
       <Route path="frontdesk" element={<RequireAuth roles={STAFF_ROLES}><StaffLayout /></RequireAuth>}>
         <Route index element={<CheckIn />} />
+        <Route path="bookings" element={<Bookings />} />
+        <Route path="rooms" element={<RoomStatus />} />
+        <Route path="payments" element={<Payments />} />
       </Route>
 
       <Route path="admin" element={<RequireAuth roles={["admin"]}><AdminLayout /></RequireAuth>}>

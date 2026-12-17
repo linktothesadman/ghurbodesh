@@ -65,3 +65,26 @@ def login():
 def me():
     """API 0.3  GET /api/auth/me"""
     return reply(user=user_model.to_json(g.user))
+
+
+@bp.post("/change-password")
+@require_user
+def change_password():
+    """API 0.4  POST /api/auth/change-password  { currentPassword, newPassword }
+    Any account can change its password. Staff whose password was set by their manager must do this first."""
+    data = body()
+    current, new = data.get("currentPassword"), data.get("newPassword")
+    if not current or not new:
+        raise ApiError(400, "Enter your current password and a new one")
+    if not user_model.check_password(g.user, current):
+        raise ApiError(400, "Your current password is wrong")
+    if len(str(new)) < 8:
+        raise ApiError(400, "The new password must be at least 8 characters")
+    if str(new) == str(current):
+        raise ApiError(400, "Choose a password different from the one you were given")
+    t = now()
+    changes = {"passwordHash": user_model.hash_password(new), "passwordChangedAt": t, "updatedAt": t}
+    db[USERS].update_one({"_id": g.user["_id"]}, {"$set": changes, "$unset": {"mustChangePassword": 1}})
+    g.user.update(changes)
+    g.user.pop("mustChangePassword", None)
+    return reply(message="Password changed", user=user_model.to_json(g.user))

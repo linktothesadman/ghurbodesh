@@ -18,6 +18,11 @@ const styles = {
   not_sent: ["Inbox only", "bg-neutral-soft text-neutral-ink"],
   active: ["Active", "bg-verified-soft text-verified"],
   disabled: ["Disabled", "bg-rejected-soft text-rejected"],
+  room_available: ["Ready", "bg-verified-soft text-verified"],
+  room_occupied: ["Guest staying", "bg-neutral-soft text-neutral-ink"],
+  room_cleaning: ["To clean", "bg-pending-soft text-pending"],
+  room_maintenance: ["Maintenance", "bg-rejected-soft text-rejected"],
+  failed_payment: ["Declined", "bg-rejected-soft text-rejected"],
 };
 
 export default function StatusBadge({ status, className = "" }) {

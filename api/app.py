@@ -14,7 +14,8 @@ import config
 import database
 from auth import STAFF, check_signed_in
 from errors import ApiError
-from routes import admin, auth, bookings, cart, checkin, emails, frontdesk, hotels, payment, reviews, rooms, souvenirs, staff, users, wishlist
+from services.staff import guard
+from routes import admin, auth, bookings, cart, checkin, desk, emails, frontdesk, hotels, payment, reviews, rooms, souvenirs, staff, users, wishlist
 
 
 class JSON(DefaultJSONProvider):
@@ -49,8 +50,9 @@ def create_app():
     # Sign in and register (JWT)
     app.register_blueprint(auth.bp, url_prefix="/api/auth")
     # Feature 01: Front-Desk Check-In (hotel staff)
-    app.register_blueprint(signed_in(frontdesk.bp, *STAFF), url_prefix="/api/frontdesk")
-    app.register_blueprint(signed_in(checkin.bp, *STAFF), url_prefix="/api/checkin")  # check-in by 6-digit confirmation code
+    app.register_blueprint(guard(signed_in(frontdesk.bp, *STAFF)), url_prefix="/api/frontdesk")
+    app.register_blueprint(guard(signed_in(checkin.bp, *STAFF)), url_prefix="/api/checkin")  # check-in by 6-digit confirmation code
+    app.register_blueprint(guard(signed_in(desk.bp, *STAFF)), url_prefix="/api/desk")  # tools for each staff role
     # Staff Account Delegation: hotel managers create front-desk accounts for their hotels
     app.register_blueprint(signed_in(staff.bp, "hotel_manager", "admin"), url_prefix="/api/staff")
     # Feature 02: Side-by-Side Hotel Comparison

@@ -52,7 +52,7 @@ export function SessionProvider({ children }) {
   useEffect(() => { if (user) refreshCart(); }, [user, refreshCart]);
 
   return (
-    <SessionContext.Provider value={{ user, userId: user?._id || "", checking, notice, signedOut, login, register, signOut, cart, setCart, refreshCart }}>
+    <SessionContext.Provider value={{ user, setUser, userId: user?._id || "", checking, notice, signedOut, login, register, signOut, cart, setCart, refreshCart }}>
       {children}
     </SessionContext.Provider>
   );

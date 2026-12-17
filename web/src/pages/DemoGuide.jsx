@@ -24,7 +24,11 @@ const SECTIONS = [
     title: "Hotel staff (front desk or hotel manager account)",
     screens: [
       ["Front-desk check-in", "/frontdesk", "Enter 482917 (Nusrat Jahan, paid, arrives today) or the code emailed after paying. Check in, then check out to let the guest review."],
-      ["Front-desk staff (hotel manager)", "/manage/staff", "Create a receptionist account, pick its hotels, disable or remove it. Staff only see check-in for their hotels."],
+      ["Hotel staff (hotel manager)", "/manage/staff", "Create a staff account with a role (agent, supervisor, housekeeping or cashier) and its hotels; change the role, disable, reset the password or remove it. New staff must choose their own password at first sign-in."],
+      ["Booking tools (supervisor@ghurbodesh.com)", "/frontdesk/bookings", "Search GD-7Q2K9A: email the guest a new check-in code or cancel the booking. Check a guest in, then move them to another room."],
+      ["Room status (housekeeping@ghurbodesh.com)", "/frontdesk/rooms", "Rooms guests checked out of wait here; mark them clean, or send a room to maintenance."],
+      ["Payments (cashier@ghurbodesh.com)", "/frontdesk/payments", "See the hotel's payments and take a cash, card or bKash payment at the desk for GD-PAY001 or a walk-in."],
+      ["Change password (any account)", "/account/password", "The lock button next to sign out."],
       ["Room listings (hotel manager)", "/manage/rooms", "Create, edit, publish and delete rooms. Published rooms set the prices travellers see."],
     ],
   },

@@ -74,7 +74,10 @@ change stay there when you stop and start again. To start over with the demo dat
 | Role | Email |
 |---|---|
 | Traveller | rahim@example.com |
-| Front desk | frontdesk@ghurbodesh.com |
+| Front Desk Agent | frontdesk@ghurbodesh.com |
+| Front Desk Supervisor | supervisor@ghurbodesh.com |
+| Housekeeping | housekeeping@ghurbodesh.com |
+| Accounts / Cashier | cashier@ghurbodesh.com |
 | Hotel manager | manager@ghurbodesh.com |
 | Tourism Board admin | admin@ghurbodesh.com |
 

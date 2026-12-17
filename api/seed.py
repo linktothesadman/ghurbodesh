@@ -126,6 +126,9 @@ USERS_DATA = [
     {"name": "Rafiq Islam", "email": "rafiq@example.com", "phone": "01911222333", "role": "traveller"},
     {"name": "Ayesha Siddiqua", "email": "manager@ghurbodesh.com", "phone": "01711000009", "role": "hotel_manager"},
     {"name": "Kamal Uddin", "email": "frontdesk@ghurbodesh.com", "phone": "01711000010", "role": "frontdesk"},
+    {"name": "Shirin Sultana", "email": "supervisor@ghurbodesh.com", "phone": "01711000013", "role": "frontdesk"},
+    {"name": "Babul Mia", "email": "housekeeping@ghurbodesh.com", "phone": "01711000014", "role": "frontdesk"},
+    {"name": "Liton Das", "email": "cashier@ghurbodesh.com", "phone": "01711000015", "role": "frontdesk"},
     {"name": "Rupa Akter", "email": "merchant@ghurbodesh.com", "phone": "01711000011", "role": "merchant"},
     {"name": ADMIN_NAME, "email": "admin@ghurbodesh.com", "phone": "01711000012", "role": "admin"},
 ]
@@ -210,8 +213,10 @@ def seed():
     # The demo hotel manager runs the verified demo hotels (room listings are limited to a manager's own hotels)
     db[USERS].update_one({"email": "manager@ghurbodesh.com"}, {"$set": {"managedHotels": [h["_id"] for h in created]}})
     # ...and delegated the demo front-desk account to them (Staff Account Delegation)
-    db[USERS].update_one({"email": "frontdesk@ghurbodesh.com"}, {"$set": {"assignedHotels": [h["_id"] for h in created], "active": True,
-                                                                         "createdBy": people["Ayesha Siddiqua"]["_id"]}})
+    # one account for each staff role
+    for email, staff_role in [("frontdesk", "agent"), ("supervisor", "supervisor"), ("housekeeping", "housekeeping"), ("cashier", "cashier")]:
+        db[USERS].update_one({"email": f"{email}@ghurbodesh.com"}, {"$set": {
+            "assignedHotels": [h["_id"] for h in created], "active": True, "staffRole": staff_role, "createdBy": people["Ayesha Siddiqua"]["_id"]}})
 
     for slug, rooms in ROOMS_FOR.items():
         db[ROOMS].insert_many([new_document(hotel=by_slug[slug]["_id"], roomNumber=number, type=kind, floor=floor, status="available")

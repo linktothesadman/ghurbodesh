@@ -10,7 +10,7 @@ export default function ManagerLayout() {
   const { pathname } = useLocation();
   const sections = [{ title: "Property", items: [
     { to: "/manage/rooms", icon: "bed", label: "Room Listings" },
-    { to: "/manage/staff", icon: "user", label: "Front-Desk Staff" },
+    { to: "/manage/staff", icon: "user", label: "Hotel Staff" },
   ] }, ...otherTools(user?.role, "manage")];
   return (
     <div className="min-h-full">

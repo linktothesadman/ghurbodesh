@@ -15,7 +15,7 @@ export default function Dialog({ open, onClose, children, labelledBy }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy}
-        className="w-full max-w-[480px] rounded-[12px] border border-line bg-surface p-[27px] shadow-2xl">
+        className="max-h-[calc(100vh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-[12px] border border-line bg-surface p-[27px] shadow-2xl">
         {children}
       </div>
     </div>
