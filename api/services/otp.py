@@ -21,7 +21,8 @@ def issue_otp(booking, email):
                 {
                     "_id": booking["_id"],
                     "paymentStatus": "paid",
-                    "status": "confirmed"
+                    "status": "confirmed",
+                    "cancellationPending": {"$ne": True}
                 },
                 {"$set": {
                     "confirmationCode": code,
@@ -55,6 +56,10 @@ def issue_otp(booking, email):
 
 
 def validate_otp(booking):
+
+    if booking.get("cancellationPending"):
+        raise ApiError(409, "Booking cancellation is being processed")
+
     if booking.get("paymentStatus") != "paid":
         raise ApiError(403, "Payment required before check-in")
 

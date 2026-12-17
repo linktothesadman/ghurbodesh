@@ -56,3 +56,7 @@ MAILTRAP_SENDER_EMAIL = os.getenv(
 MAILTRAP_SENDER_NAME = os.getenv(
     "MAILTRAP_SENDER_NAME", "GhurboDesh"
 )
+
+# GhurboBot AI Travel Assistant
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")

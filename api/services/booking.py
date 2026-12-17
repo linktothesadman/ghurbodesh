@@ -1,3 +1,4 @@
+from services.seasonal_pricing import quote_stay
 """Online booking: which rooms are free for some dates, making a booking, and its emails."""
 import html
 import re
@@ -43,29 +44,27 @@ def room_options(hotel):
 
 
 def rooms_left(hotel, room_type, check_in, check_out):
-    """How many rooms of this type are still free for these dates, or None when the hotel has not added its
-    physical rooms of this type (then there is no limit to check)."""
-    total = db[ROOMS].count_documents({"hotel": hotel["_id"], "type": room_type})
-    if not total:
-        return None
-    taken = db[BOOKINGS].count_documents({
-        "hotel": hotel["_id"], "roomType": room_type, "status": {"$in": list(ACTIVE)},
-        "checkInDate": {"$lt": check_out}, "checkOutDate": {"$gt": check_in},  # the stays overlap
-    })
-    return max(0, total - taken)
+    """Calculate availability including maintenance blocks."""
+    from services.occupancy import available_for_stay
+
+    left = available_for_stay(
+        hotel["_id"], room_type, check_in, check_out
+    )
+    return 0 if left is None else left
+
 
 
 def availability(hotel, check_in, check_out, nights, guests=1):
     rooms = []
     for option in room_options(hotel):
-        left = rooms_left(hotel, option["type"], check_in, check_out)
+        left = rooms_left(hotel, option.get("inventoryType") or option["type"], check_in, check_out)
         capacity = option.get("capacity", 2)
         reason = None
         if left == 0:
             reason = "Sold out for these dates"
         elif guests > capacity:
             reason = f"Sleeps up to {capacity}"
-        rooms.append({**option, "nights": nights, "total": option["pricePerNight"] * nights, "roomsLeft": left,
+        rooms.append({**option, "nights": nights, **quote_stay(hotel, option, check_in, check_out), "roomsLeft": left,
                       "available": reason is None, "reason": reason})
     return rooms
 

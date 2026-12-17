@@ -1,9 +1,11 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { Link } from "react-router-dom";
 import StatusBadge from "../../components/StatusBadge";
 import { formatDate } from "../../lib/format";
 
 // Table of hotel applications (Figma "Hotel table"). `columns` picks which optional columns to show.
 export default function HotelTable({ hotels, columns = ["owner", "location", "submitted", "status"], dateColumn, actionLabel = "View Details" }) {
+  const { t } = useLanguage();
   const head = {
     owner: "Owner",
     location: "Location",
@@ -15,9 +17,9 @@ export default function HotelTable({ hotels, columns = ["owner", "location", "su
     <table className="w-full table-fixed text-left">
       <thead>
         <tr className="h-12 bg-panel text-xs font-medium leading-[18px] text-muted">
-          <th className="w-[25%] pl-6 font-medium">Hotel name</th>
+          <th className="w-[25%] pl-6 font-medium">{t("Hotel name")}</th>
           {columns.map((c) => <th key={c} className="px-4 font-medium">{head[c]}</th>)}
-          <th className="w-[160px] pr-6 font-medium">Action</th>
+          <th className="w-[160px] pr-6 font-medium">{t("Action")}</th>
         </tr>
       </thead>
       <tbody>

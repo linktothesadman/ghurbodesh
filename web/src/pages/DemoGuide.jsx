@@ -14,7 +14,7 @@ const SECTIONS = [
       ["Verified guest reviews", "/hotels/inani-shore-resort/reviews", "Only guests who checked out can review."],
       ["Explore", "/explore", "Verified hotels and heritage sites with hearts."],
       ["Wishlist & destination planner", "/wishlist", "Saved places grouped by district."],
-      ["Souvenir storefront", "/souvenirs", "Add local crafts to the bag; they are paid with the trip."],
+      ["TravelMart", "/souvenirs", "Browse travel essentials and purchase them separately."],
       ["My trips", "/trips", "Upcoming and past bookings: pay, cancel, email the code again, see receipts, write reviews after checking out."],
       ["Pay for a trip", "/trips/GD-PAY001/pay", "Card 4242 4242 4242 4242 works, a card ending 0002 is declined. bKash/Nagad OTP: 123456."],
       ["Receipt & invoice", "/receipts/TXNREV0030000", "Printable invoice for a paid stay."],
@@ -44,8 +44,8 @@ const FLOW = [
   "Sign in as the admin: approve Hotel Shanti Nibash → it shows on Hotels and Explore.",
   "Sign in as the hotel manager: publish a room → its price shows on the hotel page and in Compare.",
   "Sign in as Rahim Uddin: save places on Explore → Wishlist groups them by district.",
-  "Traveller adds souvenirs, then pays for GD-PAY001 → receipt and invoice.",
-  "Sign in as the front desk: enter 482913 → sees “Paid online” and the souvenirs, checks the guest in and out.",
+  "Traveller pays for hotel booking GD-PAY001 → receipt and invoice.",
+  "Sign in as the front desk: enter 482913 → sees “Paid online” and checks the guest in and out.",
   "Traveller reviews the stay from My trips → the verified rating updates on the hotel page and Compare.",
 ];
 

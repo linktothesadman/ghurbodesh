@@ -12,6 +12,7 @@ from helpers import arg, body, find_hotel, reply, to_int
 from mailer import send_mail
 from models import hotel as hotel_model
 from models.hotel import STATUSES
+from services.inventory_lock import synchronized_inventory
 
 bp = Blueprint("admin", __name__)
 
@@ -69,6 +70,7 @@ def get_hotel(id_or_slug):
     return reply(hotel=hotel_model.to_json(hotel), history=list(history))
 
 
+@synchronized_inventory
 def decide(id_or_slug, decision):
     hotel = find_hotel(id_or_slug)
     if hotel.get("approvalStatus") != "pending":

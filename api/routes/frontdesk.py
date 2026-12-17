@@ -1,3 +1,4 @@
+from services.seasonal_pricing import quote_stay
 """Feature 01: Front-Desk Check-In (hotel staff).   /api/frontdesk"""
 import re
 
@@ -7,9 +8,30 @@ from database import BOOKINGS, DAY, HOTELS, ROOMS, db, dhaka_date, populate
 from errors import ApiError
 from helpers import arg, body, day_range, find_hotel, reply
 from models import booking as booking_model
+from services.booking import room_options
 from services.checkin import check_id, check_in_booking, check_out_booking
+from services.inventory_lock import synchronized_inventory
+
+from services.staff_access import (
+    allowed_staff_hotels,
+    enforce_staff_property,
+    staff_booking_filter,
+)
 
 bp = Blueprint("frontdesk", __name__)
+
+
+@bp.get("/properties")
+def staff_properties():
+    allowed = allowed_staff_hotels()
+    query = {} if allowed is None else {
+        "_id": {"$in": allowed}
+    }
+    hotels = list(db[HOTELS].find(
+        query, {"name": 1, "slug": 1, "district": 1}
+    ).sort("name", 1))
+    return reply(hotels=hotels)
+
 
 
 @bp.get("/hotels/<hotel_id>/arrivals")
@@ -17,6 +39,7 @@ def get_arrivals(hotel_id):
     """API 1.1  GET /api/frontdesk/hotels/:hotelId/arrivals?date=YYYY-MM-DD
     Lists the guests expected to arrive at a hotel on a given day (default: today)."""
     hotel = find_hotel(hotel_id)
+    enforce_staff_property(hotel["_id"])
     start, end = day_range(arg("date") or None)
     query = {"hotel": hotel["_id"], "checkInDate": {"$gte": start, "$lt": end}}
     if arg("status"):
@@ -39,6 +62,7 @@ def search_booking():
     if not ref and not code and not phone:
         raise ApiError(400, "Provide a booking ref, confirmation code or phone number")
     query = {"bookingRef": ref.upper()} if ref else {"confirmationCode": code.strip()} if code else {"phone": phone}
+    query.update(staff_booking_filter())
     bookings = list(db[BOOKINGS].find(query).sort("checkInDate", -1))
     if not bookings:
         raise ApiError(404, "No booking found")
@@ -52,6 +76,7 @@ def get_rooms(hotel_id):
     """API 1.3  GET /api/frontdesk/hotels/:hotelId/rooms?type=Deluxe&status=available
     The room board, so the receptionist can pick a room to assign."""
     hotel = find_hotel(hotel_id)
+    enforce_staff_property(hotel["_id"])
     query = {"hotel": hotel["_id"], "status": arg("status") or "available"}
     if arg("type"):
         query["type"] = arg("type")
@@ -60,6 +85,7 @@ def get_rooms(hotel_id):
 
 
 @bp.post("/bookings")
+@synchronized_inventory
 def create_walk_in():
     """API 1.4  POST /api/frontdesk/bookings
     Creates a walk-in reservation at the desk (guest arrives without booking online)."""
@@ -71,26 +97,56 @@ def create_walk_in():
     if not re.fullmatch(r"01[3-9]\d{8}", str(phone)):
         raise ApiError(400, "phone must be a valid Bangladeshi mobile number (01XXXXXXXXX)")
     try:
+        if isinstance(nights, bool):
+            raise ValueError()
         nights = float(nights)
-    except (TypeError, ValueError):
-        nights = 0.5
-    if not nights.is_integer() or nights < 1:
-        raise ApiError(400, "nights must be a whole number of at least 1")
-    nights = int(nights)
+        if not nights.is_integer() or not 1 <= nights <= 30:
+            raise ValueError()
+        nights = int(nights)
+    except (TypeError, ValueError, OverflowError):
+        raise ApiError(400, "nights must be a whole number between 1 and 30")
 
     hotel = find_hotel(hotel_key)
-    rt = next((r for r in hotel.get("roomTypes", []) if r["type"].lower() == str(room_type).lower()), None)
+    enforce_staff_property(hotel["_id"])
+
+    if hotel.get("approvalStatus") != "approved":
+        raise ApiError(409, "This hotel is not open for bookings yet")
+
+    rt = next((r for r in room_options(hotel) if r["type"].lower() == str(room_type).lower()), None)
     if not rt:
         raise ApiError(400, f'{hotel["name"]} has no room type "{room_type}"')
-    if float(guests) > rt.get("capacity", 2):
+    try:
+        if isinstance(guests, bool):
+            raise ValueError()
+        guests = float(guests)
+        if not guests.is_integer() or guests < 1:
+            raise ValueError()
+        guests = int(guests)
+    except (TypeError, ValueError, OverflowError):
+        raise ApiError(400, "Guests must be a positive whole number")
+
+    if guests > rt.get("capacity", 2):
         raise ApiError(400, f"{rt['type']} rooms hold at most {rt.get('capacity', 2)} guests")
 
     start, _ = day_range()
+
+    from services.occupancy import available_for_stay
+
+    left = available_for_stay(
+        hotel["_id"], rt.get("inventoryType") or rt["type"], start,
+        start + nights * DAY
+    )
+
+    if left is None or left <= 0:
+        raise ApiError(409, "No rooms available for this stay")
+
+    pricing = quote_stay(hotel, rt, start, start + nights * DAY)
+
     booking = booking_model.new_booking(
         bookingRef=booking_model.make_booking_ref(),
         confirmationCode=booking_model.generate_confirmation_code(),
-        hotel=hotel["_id"], guestName=str(guest_name).strip(), phone=str(phone), roomType=rt["type"], guests=guests,
-        checkInDate=start, checkOutDate=start + nights * DAY, source="walk-in", totalAmount=rt["pricePerNight"] * nights,
+        hotel=hotel["_id"], guestName=str(guest_name).strip(), phone=str(phone), roomType=rt["type"], inventoryType=rt.get("inventoryType") or rt["type"], guests=guests,
+        checkInDate=start, checkOutDate=start + nights * DAY, source="walk-in", totalAmount=pricing["total"], pricing=pricing,
     )
     db[BOOKINGS].insert_one(booking)
     return reply(201, message="Walk-in booking created", booking=booking_model.to_json(booking))
@@ -100,10 +156,12 @@ def _booking_by_ref(ref):
     booking = db[BOOKINGS].find_one({"bookingRef": ref.upper()})
     if not booking:
         raise ApiError(404, "Booking not found")
+    enforce_staff_property(booking["hotel"])
     return booking
 
 
 @bp.put("/bookings/<ref>/check-in")
+@synchronized_inventory
 def check_in(ref):
     """API 1.5  PUT /api/frontdesk/bookings/:ref/check-in
     Verifies the guest's ID, assigns a room and marks the booking as checked in."""
@@ -122,6 +180,7 @@ def check_in(ref):
 
 
 @bp.put("/bookings/<ref>/check-out")
+@synchronized_inventory
 def check_out(ref):
     """API 1.6  PUT /api/frontdesk/bookings/:ref/check-out
     Closes the stay and sends the room to housekeeping."""

@@ -1,7 +1,7 @@
-"""souvenirs: local crafts sold in the souvenir storefront."""
+"""souvenirs: travel products sold through TravelMart."""
 from models.schema import Field
 
-CATEGORIES = ["Pottery", "Weaving", "Textiles", "Crafts"]
+CATEGORIES = ["Bags & Luggage", "Travel Accessories", "Outdoor Equipment", "Electronics", "Personal Care", "Health & Daily Essentials"]
 
 FIELDS = {
     "merchantId": Field(str, default="merchant-001", trim=True),

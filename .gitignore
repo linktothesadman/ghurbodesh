@@ -6,3 +6,11 @@ dist/
 .venv/
 __pycache__/
 *.pyc
+
+# Private backups and temporary copies
+**/*backup*/
+**/*.bak
+**/*.backup
+**/*.old
+**/*.orig
+**/*~

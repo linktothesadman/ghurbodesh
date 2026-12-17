@@ -9,6 +9,9 @@ from errors import ApiError
 from helpers import body, reply
 from models import booking as booking_model
 from services.checkin import check_in_booking, check_out_booking
+from services.inventory_lock import synchronized_inventory
+
+from services.staff_access import enforce_staff_property
 
 bp = Blueprint("checkin", __name__)
 
@@ -24,6 +27,7 @@ def find_by_code(code):
     booking = db[BOOKINGS].find_one({"confirmationCode": code})
     if not booking:
         raise ApiError(404, "No booking matches this confirmation code")
+    enforce_staff_property(booking["hotel"])
     return booking
 
 
@@ -40,6 +44,7 @@ def lookup(code):
 
 
 @bp.post("")
+@synchronized_inventory
 def check_in():
     """POST /api/checkin   { code, roomNumber?, idType?, idNumber? }
     Verifies the code, moves the booking from confirmed to checked_in and records the time."""
@@ -56,6 +61,7 @@ def check_in():
 
 
 @bp.post("/checkout")
+@synchronized_inventory
 def check_out():
     """POST /api/checkin/checkout   { code }
     Checks the guest out and sends the room for cleaning."""

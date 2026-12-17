@@ -1,7 +1,7 @@
 // Seeded demo accounts (api/seed.py). All use the same password.
 export const DEMO_PASSWORD = "demo1234";
 export const DEMO_ACCOUNTS = [
-  { role: "Traveller", name: "Rahim Uddin", email: "rahim@example.com", note: "Trips to pay and review, a souvenir bag and a wishlist" },
+  { role: "Traveller", name: "Rahim Uddin", email: "rahim@example.com", note: "Trips to pay and review, a TravelMart shopping bag and a wishlist" },
   { role: "Front desk", name: "Kamal Uddin", email: "frontdesk@ghurbodesh.com", note: "Check guests in and out" },
   { role: "Hotel manager", name: "Ayesha Siddiqua", email: "manager@ghurbodesh.com", note: "Publish room listings" },
   { role: "Tourism Board admin", name: "Shahana Parvin", email: "admin@ghurbodesh.com", note: "Approve or reject hotels" },

@@ -1,3 +1,5 @@
+import { useLanguage } from "../../lib/LanguageContext";
+import HotelGallery from "./HotelGallery";
 import { Link, useParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import Stars from "../../components/Stars";
@@ -7,10 +9,12 @@ import { useApi } from "../../lib/useApi";
 import { taka, formatDate } from "../../lib/format";
 import { MAX_COMPARE, useCompare } from "../../lib/CompareContext";
 import RoomBooking from "./RoomBooking";
+import WeatherWidget from "./WeatherWidget";
 
 // One hotel as travellers see it: the rooms its manager published (with booking), verified guest reviews,
 // amenities and nearby landmarks, with a shortcut to compare it
 export default function HotelPage() {
+  const { t } = useLanguage();
   const { slug } = useParams();
   const { data, error, loading, reload } = useApi(`/api/hotels/${slug}`);
   const compare = useCompare();
@@ -35,25 +39,29 @@ export default function HotelPage() {
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-xs text-muted">From</div>
-            <div className="text-[22px] font-semibold text-ink">{taka(startingPrice)}<span className="text-sm font-normal text-muted"> / night</span></div>
+            <div className="text-xs text-muted">{t("From")}</div>
+            <div className="text-[22px] font-semibold text-ink">{taka(startingPrice)}<span className="text-sm font-normal text-muted"> {t("/ night")}</span></div>
           </div>
           {h.approvalStatus === "approved" && <HeartButton type="hotel" id={h._id} name={h.name} className="h-11 w-11" />}
           <button className={picked ? "btn-primary h-11 px-5" : "btn-secondary h-11 px-5"} aria-pressed={picked}
             disabled={!picked && compare.isFull} title={!picked && compare.isFull ? `You can compare up to ${MAX_COMPARE} hotels` : undefined}
             onClick={() => compare.toggle(h)}>
-            <Icon name={picked ? "check" : "plus"} size={16} /> {picked ? "Added to compare" : "Compare"}
+            <Icon name={picked ? "check" : "plus"} size={16} /> {t(picked ? "Added to compare" : "Compare")}
           </button>
         </div>
       </div>
 
+      <HotelGallery key={h._id} hotel={h} />
+
       <RoomBooking hotel={h} rooms={rooms} roomsSource={roomsSource} />
+
+      <WeatherWidget hotel={h} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
         <section className="card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-ink">Verified guest reviews</h2>
-            <Link to={`/hotels/${h.slug}/reviews`} className="text-sm font-semibold text-brand hover:underline">See all reviews</Link>
+            <h2 className="text-lg font-semibold text-ink">{t("Verified guest reviews")}</h2>
+            <Link to={`/hotels/${h.slug}/reviews`} className="text-sm font-semibold text-brand hover:underline">{t("See all reviews")}</Link>
           </div>
           <div className="mt-1 text-sm text-muted">
             {h.verifiedReviewCount
@@ -73,20 +81,20 @@ export default function HotelPage() {
 
         <aside className="space-y-6">
           <section className="card p-6">
-            <h2 className="text-base font-semibold text-ink">Amenities</h2>
+            <h2 className="text-base font-semibold text-ink">{t("Amenities")}</h2>
             <div className="mt-3 flex flex-wrap gap-1.5">{h.amenities.map((a) => <span key={a} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs text-brand">{a}</span>)}</div>
           </section>
           <section className="card p-6">
-            <h2 className="text-base font-semibold text-ink">Nearby</h2>
+            <h2 className="text-base font-semibold text-ink">{t("Nearby")}</h2>
             <ul className="mt-3 space-y-2 text-sm">
-              <li className="flex justify-between"><span className="text-ink-2">City centre</span><span className="text-muted">{h.distanceFromCenterKm} km</span></li>
+              <li className="flex justify-between"><span className="text-ink-2">{t("City centre")}</span><span className="text-muted">{h.distanceFromCenterKm} km</span></li>
               {h.landmarks.map((l) => <li key={l.name} className="flex justify-between"><span className="text-ink-2">{l.name}</span><span className="text-muted">{l.distanceKm} km</span></li>)}
             </ul>
             <div className="mt-4 border-t border-line pt-4 text-xs text-muted">Check-in from {h.checkInTime} · Check-out by {h.checkOutTime}</div>
           </section>
           <Link to="/souvenirs" className="card flex items-center gap-3 p-5 hover:bg-panel">
             <Icon name="bag" size={20} className="text-brand" />
-            <span className="flex-1 text-sm text-ink-2">Take home local crafts. Add them to your trip and collect them at the hotel.</span>
+            <span className="flex-1 text-sm text-ink-2">Prepare for your journey. Shop travel bags, equipment and essentials at TravelMart.</span>
             <span className="text-brand">→</span>
           </Link>
         </aside>

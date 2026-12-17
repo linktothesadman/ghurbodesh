@@ -88,23 +88,146 @@ def mock_gateway(method, data):
     return True, None, reference
 
 
-def bill_lines(booking, bag=()):
-    """Bill lines for a booking: the room, souvenirs already on it, and (optionally) the guest's bag."""
-    n = nights_of(booking)
-    total = booking.get("totalAmount") or 0
-    lines = [{
-        "description": f"{booking['roomType']} – {booking['hotel']['name']} ({dhaka_date(booking['checkInDate'])} to {dhaka_date(booking['checkOutDate'])})",
-        "qty": n,
-        "rate": round_half_up(total / n),
-        "amount": total,
-    }]
-    for s in [*booking.get("souvenirs", []), *bag]:
-        lines.append({"description": f"Souvenir: {s['name']}", "qty": s["quantity"], "rate": s["price"], "amount": s["price"] * s["quantity"]})
+def seasonal_bill_lines(booking):
+    """Use the original booking snapshot, never current seasonal rules."""
+    from decimal import Decimal, InvalidOperation
+
+    pricing = booking.get("pricing") or {}
+
+    if not pricing.get("seasonalApplied"):
+        return None
+
+    nightly = pricing.get("nightlyRates") or []
+
+    if len(nightly) != nights_of(booking):
+        return None
+
+    try:
+        amounts = [Decimal(str(n["rate"])) for n in nightly]
+
+        if any(not a.is_finite() or a <= 0 for a in amounts):
+            return None
+
+        expected = Decimal(str(booking["totalAmount"]))
+
+        if sum(amounts) != expected:
+            return None
+
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        return None
+
+    hotel = (booking.get("hotel") or {}).get("name", "")
+    lines = []
+
+    for n in nightly:
+        adjustment = n.get("adjustmentPercent", 0)
+        season = n.get("seasonName")
+
+        label = (
+            f"{season} ({adjustment:+g}%)"
+            if season else "Normal rate"
+        )
+
+        lines.append({
+            "description": (
+                f"{booking['roomType']} - {hotel} "
+                f"({n['date']}, {label})"
+            ),
+            "qty": 1,
+            "rate": n["rate"],
+            "amount": n["rate"]
+        })
+
     return lines
 
 
+def bill_lines(booking, bag=()):
+    """Room charges and any legacy souvenir charges."""
+    n = nights_of(booking)
+    total = booking.get("totalAmount") or 0
+
+    lines = seasonal_bill_lines(booking)
+
+    if lines is None:
+        lines = [{
+            "description": f"{booking['roomType']} – {booking['hotel']['name']} ({dhaka_date(booking['checkInDate'])} to {dhaka_date(booking['checkOutDate'])})",
+            "qty": n,
+            "rate": round_half_up(total / n),
+            "amount": total,
+        }]
+
+    for s in [*booking.get("souvenirs", []), *bag]:
+        lines.append({
+            "description": f"Souvenir: {s['name']}",
+            "qty": s["quantity"],
+            "rate": s["price"],
+            "amount": s["price"] * s["quantity"]
+        })
+
+    return lines
+
+
+def email_billing_details(items):
+    rows = "".join(
+        f"<tr>"
+        f"<td>{html.escape(str(i['description']))}</td>"
+        f"<td>{i['qty']}</td>"
+        f"<td>BDT {bdt(i['rate'])}</td>"
+        f"<td>BDT {bdt(i['amount'])}</td>"
+        f"</tr>"
+        for i in items
+    )
+
+    return (
+        "<h3>Payment breakdown</h3>"
+        "<table border='1' cellpadding='8' cellspacing='0'>"
+        "<tr><th>Description</th><th>Qty</th>"
+        "<th>Rate</th><th>Amount</th></tr>"
+        + rows +
+        "</table>"
+    )
+
+
+def receipt_items(payment, booking):
+    """Improve historical receipt presentation without changing records."""
+    from decimal import Decimal
+
+    original = payment.get("items", [])
+    seasonal = seasonal_bill_lines(booking)
+
+    if not seasonal or not original:
+        return original
+
+    first = original[0]
+
+    # Replace only the original combined room-charge line.
+    if first.get("qty") != nights_of(booking):
+        return original
+
+    if Decimal(str(first.get("amount", 0))) != Decimal(str(booking["totalAmount"])):
+        return original
+
+    if not first.get("description", "").startswith(booking["roomType"]):
+        return original
+
+    candidate = seasonal + original[1:]
+
+    def amount_of(items):
+        return sum(
+            (Decimal(str(i["amount"])) for i in items),
+            Decimal("0")
+        )
+
+    paid = Decimal(str(payment["amount"]))
+
+    if amount_of(original) != paid or amount_of(candidate) != paid:
+        return original
+
+    return candidate
+
+
 def bag_for(user):
-    """The guest's souvenir bag as bill lines."""
+    """The guest's shopping bag as bill lines."""
     cart = db[CARTS].find_one({"user": user["_id"]})
     items = (cart or {}).get("items", [])
     populate(items, "product", SOUVENIRS)
@@ -130,12 +253,28 @@ def receipt_for(payment):
         "guestName": user.get("name"),
         "guestEmail": user.get("email"),
         "method": payment["method"],
+        "provider": payment.get("provider"),
+        "demo": payment.get("demo", payment.get("provider") == "stripe"),
+        "stripePaymentIntent": payment.get(
+            "stripePaymentIntent",
+            payment.get("paymentReference")
+            if payment.get("provider") == "stripe"
+            else None
+        ),
         "paymentReference": payment.get("paymentReference"),
-        "items": payment.get("items", []),
+        "items": receipt_items(payment, booking),
         "total": payment["amount"],
         "currency": "BDT",
         "status": "PAID" if payment["status"] == "success" else "DECLINED",
-        "confirmationCode": booking.get("confirmationCode"),
+        "bookingStatus": booking.get("status"),
+        "cancellationPending": booking.get("cancellationPending", False),
+        "cancellation": booking.get("cancellation"),
+        "confirmationCode": (
+            booking.get("confirmationCode")
+            if booking.get("status") == "confirmed"
+            and not booking.get("cancellationPending")
+            else None
+        ),
         "checkInDate": booking.get("checkInDate"),
         "checkOutDate": booking.get("checkOutDate"),
     }
@@ -178,101 +317,225 @@ def summary(booking_id):
 
 @bp.post("/checkout")
 def checkout():
-    """POST /api/payment/checkout
-    body: { bookingId, method: card|mfs|bank, includeSouvenirs?: boolean, ...details for the method }"""
+    """Stripe-backed MFS and bank sandbox payments."""
+
+    from services.stripe_demo import create_demo_payment
+
     data = body()
     user = g.user
     method = text(data.get("method")).lower()
-    if method not in METHODS:
-        raise ApiError(400, "method must be one of: card, mfs, bank")
 
-    booking = find_own_booking(data.get("bookingId") if data.get("bookingId") is not None else data.get("booking_id"), user)
-    if booking["status"] == "cancelled":
-        raise ApiError(409, "A cancelled booking cannot be paid")
-    if booking.get("paymentStatus") == "paid":
-        raise ApiError(409, "This booking is already paid")
+    if method not in ("mfs", "bank"):
+        raise ApiError(400, "Use Stripe Checkout for card payments")
+
+    booking = find_own_booking(
+        data.get("bookingId"), user
+    )
+
+    if (
+        booking["status"] != "confirmed"
+        or booking.get("paymentStatus") != "unpaid"
+    ):
+        raise ApiError(409, "Booking is not payable")
+
     problem = validate_details(method, data)
+
     if problem:
         raise ApiError(400, problem)
 
-    bag = []
-    short = next((i for i in bag if i["quantity"] > i["stock"]), None)
-    if short:
-        raise ApiError(409, f"Only {short['stock']} left of {short['name']}. Update your bag and try again.")
-    items = bill_lines(booking, bag)
+    approved, reason, reference = mock_gateway(method, data)
+
+    items = bill_lines(booking)
     amount = total(items)
 
-    time.sleep(config.PAYMENT_DELAY_MS / 1000)  # talking to the "gateway"
-    approved, reason, reference = mock_gateway(method, data)
-    transaction_id = "TXN" + secrets.token_hex(6).upper()
-    base = {"transactionId": transaction_id, "booking": booking["_id"], "user": user["_id"], "method": method,
-            "paymentReference": reference, "amount": amount, "items": items}
+    lock = secrets.token_hex(16)
 
-    if not approved:
-        t = now()
-        db[PAYMENTS].insert_one({"_id": ObjectId(), **base, "status": "failed", "failureReason": reason, "createdAt": t, "updatedAt": t})
-        response = jsonify({"success": False, "status": "DECLINED", "title": "Payment Declined",
-                            "message": f"Payment declined: {reason}. Your booking is not paid yet.", "reason": reason, "transactionId": transaction_id})
+    claimed = db[BOOKINGS].find_one_and_update(
+        {
+            "_id": booking["_id"],
+            "status": "confirmed",
+            "paymentStatus": "unpaid",
+            "cancellationPending": {"$ne": True}, "stripeLock": {"$exists": False}
+        },
+        {
+            "$set": {
+                "stripeLock": lock,
+                "stripeDemoMethod": method,
+                "stripeDemoApproved": approved,
+                "stripeDemoAmount": amount
+            }
+        }
+    )
+
+    if not claimed:
+        raise ApiError(409, "Another payment is already in progress")
+
+    transaction_id = "STRIPE-" + lock.upper()
+
+    base = {
+        "transactionId": transaction_id,
+        "booking": booking["_id"],
+        "user": user["_id"],
+        "method": method,
+        "provider": "stripe",
+        "demo": True,
+        "paymentReference": reference,
+        "amount": amount,
+        "currency": "BDT",
+        "items": items
+    }
+
+    try:
+        result = create_demo_payment(
+            amount=amount,
+            method=method,
+            reference=booking["_id"],
+            user_id=user["_id"],
+            attempt_id=lock,
+            approved=approved
+        )
+
+    except ApiError as err:
+        if err.status != 402:
+            raise
+
+        db[PAYMENTS].insert_one({
+            "_id": ObjectId(),
+            **base,
+            "status": "failed",
+            "failureReason": "Stripe sandbox payment declined",
+            "createdAt": now(),
+            "updatedAt": now()
+        })
+
+        db[BOOKINGS].update_one(
+            {
+                "_id": booking["_id"],
+                "stripeLock": lock
+            },
+            {
+                "$unset": {
+                    "stripeLock": 1,
+                    "stripeDemoMethod": 1,
+                    "stripeDemoApproved": 1,
+                    "stripeDemoAmount": 1
+                }
+            }
+        )
+
+        response = jsonify({
+            "success": False,
+            "status": "DECLINED",
+            "title": "Payment Declined",
+            "reason": reason or "Stripe declined the payment",
+            "transactionId": transaction_id
+        })
+
         response.status_code = 402
         return response
 
-    # Claim the booking first so two payments can't both go through
-    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "paymentStatus": "unpaid", "stripeLock": {"$exists": False}},
-                                               {"$set": {"paymentStatus": "paid", "paidAt": now(), "updatedAt": now()}})
-    if not claimed:
-        raise ApiError(409, "This booking is already paid")
+    except Exception:
+        __import__("traceback").print_exc()
+        raise ApiError(
+            502,
+            "Stripe payment requires verification. Contact support."
+        )
 
-    # Take souvenirs out of stock; undo everything if one has sold out in the meantime
-    taken = []
+    intent_id = result["stripePaymentIntent"]
 
-    def undo():
-        for t in taken:
-            db[SOUVENIRS].update_one({"_id": t["product"]}, {"$inc": {"stock": t["quantity"]}})
-        db[BOOKINGS].update_one({"_id": booking["_id"]}, {"$set": {"paymentStatus": "unpaid"}, "$unset": {"paidAt": 1}})
-
-    for item in bag:
-        ok = db[SOUVENIRS].update_one({"_id": item["product"], "stock": {"$gte": item["quantity"]}}, {"$inc": {"stock": -item["quantity"]}})
-        if not ok.modified_count:
-            undo()
-            raise ApiError(409, f"{item['name']} just sold out. Update your bag and try again.")
-        taken.append(item)
+    db[BOOKINGS].update_one(
+        {
+            "_id": booking["_id"],
+            "stripeLock": lock
+        },
+        {
+            "$set": {
+                "stripePaymentIntent": intent_id
+            }
+        }
+    )
 
     payment = None
-    try:
-        for attempt in range(5):
-            t = now()
-            candidate = {"_id": ObjectId(), **base, "status": "success", "invoiceNo": next_invoice_no(), "createdAt": t, "updatedAt": t}
-            try:
-                db[PAYMENTS].insert_one(candidate)
-                payment = candidate
-                break
-            except DuplicateKeyError as err:  # retry only if another payment took the invoice number
-                if "invoiceNo" not in str(err) or attempt == 4:
-                    raise
-    except Exception:
-        undo()
-        raise
 
-    # Paid: move the bag onto the booking's bill
-    if bag:
-        db[BOOKINGS].update_one({"_id": booking["_id"]}, {
-            "$push": {"souvenirs": {"$each": [{"product": b["product"], "name": b["name"], "quantity": b["quantity"], "price": b["price"]} for b in bag]}},
-            "$inc": {"souvenirTotal": sum(b["price"] * b["quantity"] for b in bag)},
-        })
-        db[CARTS].update_one({"user": user["_id"]}, {"$set": {"items": [], "updatedAt": now()}})
+    for attempt in range(5):
+        candidate = {
+            "_id": ObjectId(),
+            **base,
+            "stripePaymentIntent": intent_id,
+            "status": "success",
+            "invoiceNo": next_invoice_no(),
+            "createdAt": now(),
+            "updatedAt": now()
+        }
+
+        try:
+            db[PAYMENTS].insert_one(candidate)
+            payment = candidate
+            break
+
+        except DuplicateKeyError:
+            payment = db[PAYMENTS].find_one({
+                "transactionId": transaction_id
+            })
+
+            if payment:
+                break
+
+            if attempt == 4:
+                raise
+
+    paid_update = db[BOOKINGS].update_one(
+        {
+            "_id": booking["_id"],
+            "stripeLock": lock,
+            "status": "confirmed",
+            "paymentStatus": "unpaid"
+        },
+        {
+            "$set": {
+                "paymentStatus": "paid",
+                "paidAt": now(),
+                "updatedAt": now(),
+                "paymentProvider": "stripe",
+                "paymentMethod": method
+            }
+        }
+    )
+
+    if not paid_update.modified_count:
+        raise ApiError(409, "Payment requires reconciliation")
+
+    receipt = receipt_for(payment)
+
+    try:
+        send_mail(
+            user.get("email"),
+            f"GhurboDesh - Payment Successful: {booking['bookingRef']}",
+            f"<h2>Demo Payment Successful</h2>"
+            f"<p>Method: {method.upper()}</p>"
+            f"<p>Amount: BDT {bdt(amount)}</p>"
+            + email_billing_details(receipt["items"])
+            + f"<p>Stripe reference: {intent_id}</p>"
+            f"<p>Your check-in OTP will arrive separately.</p>"
+            f"<p>No real money was charged.</p>",
+            kind="receipt",
+            booking=booking["_id"],
+            wait=True
+        )
+    except Exception:
+        __import__("traceback").print_exc()
+
     try:
         issue_otp(booking, user.get("email"))
     except Exception:
         __import__("traceback").print_exc()
 
-    receipt = receipt_for(payment)
-
-    send_mail(user.get("email"), f"GhurboDesh receipt {receipt['invoiceNo']} – {receipt['hotel']}",
-              f"<p>Hi {html.escape(user.get('name', ''))},</p><p>We received your payment of <b>BDT {bdt(amount)}</b> for booking {booking['bookingRef']}.</p>"
-              f"<p>Transaction ID: {transaction_id}<br>Your check-in OTP is sent separately.</p>"
-              "<p>Enjoy the trip!<br>GhurboDesh</p>", kind="receipt", booking=booking["_id"])
-
-    return reply(status="PAID", title="Payment Successful", message="Your booking is paid and a receipt was sent to your email", receipt=receipt)
+    return reply(
+        status="PAID",
+        title="Demo Payment Successful",
+        message="Your Stripe sandbox payment has been verified",
+        receipt=receipt
+    )
 
 
 
@@ -302,7 +565,7 @@ def stripe_start():
             raise ApiError(409, "Previous checkout is still processing")
         db[BOOKINGS].update_one({"_id": booking["_id"], "stripeSession": previous}, {"$unset": {"stripeSession": 1, "stripeLock": 1}})
     lock = secrets.token_hex(16)
-    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "stripeLock": {"$exists": False}}, {"$set": {"stripeLock": lock}})
+    claimed = db[BOOKINGS].find_one_and_update({"_id": booking["_id"], "status": "confirmed", "paymentStatus": "unpaid", "cancellationPending": {"$ne": True}, "stripeLock": {"$exists": False}}, {"$set": {"stripeLock": lock}})
     if not claimed:
         raise ApiError(409, "Checkout already in progress")
     from decimal import Decimal, ROUND_HALF_UP
@@ -315,7 +578,8 @@ def stripe_start():
     except Exception as e:
         import traceback
         traceback.print_exc()
-        db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$unset": {"stripeLock": 1}})
+        # Preserve uncertain payment attempt.
+        pass
         raise ApiError(502, "Stripe could not create checkout. Check sandbox configuration and try again.")
     db[BOOKINGS].update_one({"_id": booking["_id"], "stripeLock": lock}, {"$set": {"stripeSession": session.id, "stripeAmount": amount}})
     return reply(url=session.url)
@@ -338,7 +602,7 @@ def stripe_verify():
         if Decimal(str(total(items))) * 100 != session.amount_total:
             raise ApiError(409, "Booking amount changed; contact support")
         for attempt in range(5):
-            candidate = {"_id": ObjectId(), "transactionId": txn, "booking": booking["_id"], "user": g.user["_id"], "method": "card", "paymentReference": session.payment_intent, "provider": "stripe", "stripeSession": sid, "amount": total(items), "items": items, "status": "success", "invoiceNo": next_invoice_no(), "createdAt": now(), "updatedAt": now()}
+            candidate = {"_id": ObjectId(), "transactionId": txn, "booking": booking["_id"], "user": g.user["_id"], "method": "card", "paymentReference": session.payment_intent, "provider": "stripe", "demo": True, "currency": "BDT", "stripePaymentIntent": session.payment_intent, "stripeSession": sid, "amount": total(items), "items": items, "status": "success", "invoiceNo": next_invoice_no(), "createdAt": now(), "updatedAt": now()}
             try:
                 db[PAYMENTS].insert_one(candidate)
                 existing = candidate
@@ -360,7 +624,8 @@ def stripe_verify():
                 f"<p>Your Stripe payment has been verified.</p>"
                 f"<p>Booking: {booking['bookingRef']}</p>"
                 f"<p>Amount: BDT {bdt(existing['amount'])}</p>"
-                f"<p>Your check-in OTP will arrive separately.</p>"
+                + email_billing_details(receipt_items(existing, booking))
+                + f"<p>Your check-in OTP will arrive separately.</p>"
                 f"<p>Thank you for choosing GhurboDesh.</p>",
                 kind="receipt",
                 booking=booking["_id"],
@@ -427,6 +692,60 @@ def invoice(txn_id):
     esc = lambda s: html.escape("" if s is None else str(s), quote=True).replace("&#x27;", "&#39;")
     rows = "".join(f"<tr><td>{esc(i['description'])}</td><td>{_num(i['qty'])}</td><td>{bdt(i['rate'])}</td><td class=\"num\">{bdt(i['amount'])}</td></tr>" for i in r["items"])
     date = r["date"].astimezone(DHAKA).strftime("%d/%m/%Y, %H:%M:%S")
+    sandbox_notice = ""
+    if r.get("demo"):
+        sandbox_notice = (
+            '<div class="code">'
+            '<strong>DEMO PAYMENT - STRIPE SANDBOX</strong><br>'
+
+            'Stripe PaymentIntent: '
+            + esc(r.get("stripePaymentIntent")) +
+            '</div>'
+        )
+
+    payment_label = "PAID"
+    booking_notice = (
+        '<div class="code">'
+        'Request a valid check-in OTP from My trips when you arrive.'
+        '</div>'
+    )
+
+    if r.get("bookingStatus") == "cancelled":
+        payment_label = "ORIGINALLY PAID"
+        c = r.get("cancellation") or {}
+
+        booking_notice = (
+            '<div class="code">'
+            '<strong>BOOKING CANCELLED</strong><br>'
+        )
+
+        if c.get("state") == "completed":
+            booking_notice += (
+                'Refund amount: BDT ' +
+                bdt(c.get("refundAmount", 0)) + '<br>'
+                'Cancellation charge: BDT ' +
+                bdt(c.get("cancellationCharge", 0)) + '<br>'
+                'Refund status: ' +
+                esc(c.get("refundStatus")) + '<br>'
+            )
+
+            if c.get("stripeRefundId"):
+                booking_notice += (
+                    'Stripe refund: ' +
+                    esc(c["stripeRefundId"]) + '<br>'
+                )
+
+        booking_notice += (
+            'Check-in OTP is no longer valid.</div>'
+        )
+
+    elif r.get("cancellationPending"):
+        booking_notice = (
+            '<div class="code">'
+            'Cancellation under review. Check-in disabled.'
+            '</div>'
+        )
+
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Invoice {esc(r['invoiceNo'])}</title>
 <style>
@@ -447,9 +766,10 @@ def invoice(txn_id):
  <div style="text-align:right"><div style="font-weight:600">INVOICE</div><div class="muted">No: {esc(r['invoiceNo'])}<br>Date: {esc(date)}</div></div></div>
  <div class="muted">Billed to</div><div style="font-weight:600">{esc(r['guestName'])}</div><div class="muted">{esc(r['guestEmail'])}</div>
  <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th class="num">Amount</th></tr>{rows}</table>
- <div class="total"><span class="paid">PAID</span><span>BDT {bdt(r['total'])}</span></div>
+ <div class="total"><span class="paid">{esc(payment_label)}</span><span>BDT {bdt(r['total'])}</span></div>
  <div class="muted" style="margin-top:16px">Transaction ID: {esc(r['transactionId'])}<br>Method: {esc(r['method'].upper())} ({esc(r['paymentReference'])})<br>Booking: {esc(r['bookingRef'])} · {esc(r['hotel'])}</div>
- <div class="code">Request a valid check-in OTP from My trips when you arrive.</div>
+ {sandbox_notice}
+ {booking_notice}
  <button onclick="window.print()">Print / Save as PDF</button>
 </div></body></html>"""
     return Response(page, mimetype="text/html")

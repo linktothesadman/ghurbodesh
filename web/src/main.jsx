@@ -1,3 +1,4 @@
+import { LanguageProvider } from "./lib/LanguageContext";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -13,7 +14,7 @@ createRoot(document.getElementById("root")).render(
       <SessionProvider>
         <WishlistProvider>
           <CompareProvider>
-            <App />
+            <LanguageProvider><App /></LanguageProvider>
           </CompareProvider>
         </WishlistProvider>
       </SessionProvider>

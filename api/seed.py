@@ -146,13 +146,24 @@ ROOM_LISTINGS_DATA = [
 ]
 
 # Local Souvenir Storefront (Farzad), prices in BDT: (name, category, district, price, stock, tag, description, image, featured)
+from travelmart_catalog import PRODUCTS
+from pathlib import Path as CatalogPath
+import json as catalog_json
+
+TRAVELMART_IMAGES = catalog_json.loads(
+    CatalogPath(__file__).with_name(
+        "travelmart_images.json"
+    ).read_text()
+)
+
 SOUVENIRS_DATA = [
-    ("Terracotta elephant", "Pottery", "Dhaka", 650, 20, "Clay", "Hand-moulded terracotta elephant made by Dhamrai artisans.", "1610701596007-11502861dcfa", True),
-    ("Handwoven jute basket", "Weaving", "Tangail", 850, 15, "Jute", "Golden jute storage basket woven by rural cooperatives.", "1595408076683-5d11691724c7", True),
-    ("Nakshi kantha quilt", "Textiles", "Jashore", 2400, 12, "Embroidery", "Hand-stitched cotton quilt with folk motifs.", "1584917865442-de89df76afd3", True),
-    ("Jamdani woven scarf", "Textiles", "Narayanganj", 3200, 10, "Muslin", "Fine handloom Jamdani scarf from Sonargaon.", "1606760227091-3dd870d97f1d", False),
-    ("Brass rickshaw miniature", "Crafts", "Dhaka", 1200, 18, "Metalwork", "Hand-assembled brass rickshaw keepsake.", "1513519245088-0e12902e5a38", False),
-    ("Shital Pati woven mat", "Weaving", "Sylhet", 950, 14, "Cane", "Cool murta-cane floor mat woven in Sylhet.", "1540932239986-30128078f3c5", False),
+    (
+        name, category, "Dhaka", price, stock,
+        category, description,
+        TRAVELMART_IMAGES[name], index % 5 == 0
+    )
+    for index, (name, category, price, stock, description)
+    in enumerate(PRODUCTS)
 ]
 
 # Wishlist & Destination Planner (Tirtho): (code, name, district, category, description)
@@ -275,7 +286,7 @@ def seed():
         for name, kind, rate, capacity, amenities, description, image, status in ROOM_LISTINGS_DATA
     ])
     crafts = [new_document(merchantId="merchant-001", name=name, category=category, district=district, price=price, stock=stock, tag=tag,
-                           description=description, imageUrl=img(image), isFeatured=featured, createdAt=t, updatedAt=t)
+                           description=description, imageUrl=image, isFeatured=featured, createdAt=t, updatedAt=t)
               for name, category, district, price, stock, tag, description, image, featured in SOUVENIRS_DATA]
     db[SOUVENIRS].insert_many(crafts)
     rahim = people["Rahim Uddin"]
@@ -294,7 +305,7 @@ def seed():
     ]))
 
     print(f"Seeded {len(created)} hotels, {len(apps)} hotel applications, {len(USERS_DATA)} users, {4 + len(trips)} bookings, "
-          f"{len(reviewed)} reviews, {len(ROOM_LISTINGS_DATA)} room listings, {len(SOUVENIRS_DATA)} souvenirs and {len(sites)} heritage sites", flush=True)
+          f"{len(reviewed)} reviews, {len(ROOM_LISTINGS_DATA)} room listings, {len(SOUVENIRS_DATA)} TravelMart products and {len(sites)} heritage sites", flush=True)
     demo = [u["email"] for u in USERS_DATA if u["role"] != "traveller" or u["email"] == "rahim@example.com"]
     print(f"Demo accounts (password {DEMO_PASSWORD}): {', '.join(demo)}", flush=True)
 

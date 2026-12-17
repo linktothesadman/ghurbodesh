@@ -51,6 +51,8 @@ def load_user():
     user = db[USERS].find_one({"_id": oid(payload["sub"])}) if is_object_id(payload.get("sub")) else None
     if not user:
         raise ApiError(401, "This account no longer exists")
+    if user.get("isActive") is False:
+        raise ApiError(401, "This account has been deactivated")
     return user
 
 

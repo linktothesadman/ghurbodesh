@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ErrorNote } from "../../components/States";
@@ -6,6 +7,7 @@ import { AuthShell } from "./Login";
 
 // New traveller accounts (staff and admin accounts are made by the Tourism Board)
 export default function Register() {
+  const { t } = useLanguage();
   const { user, register } = useSession();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
@@ -30,7 +32,7 @@ export default function Register() {
 
   const field = (key, label, props) => (
     <label className="block">
-      <span className="text-[13px] font-medium text-ink-2">{label}</span>
+      <span className="text-[13px] font-medium text-ink-2">{t(label)}</span>
       <input className="input mt-1" value={form[key]} onChange={set(key)} {...props} />
     </label>
   );
@@ -43,9 +45,9 @@ export default function Register() {
         {field("password", "Password (at least 8 characters)", { type: "password", required: true, minLength: 8, autoComplete: "new-password" })}
         {field("confirm", "Confirm password", { type: "password", required: true, minLength: 8, autoComplete: "new-password" })}
         <ErrorNote error={error} />
-        <button className="btn-primary h-11 w-full" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
+        <button className="btn-primary h-11 w-full" disabled={busy}>{t(busy ? "Creating account…" : "Create account")}</button>
       </form>
-      <p className="mt-4 text-center text-sm text-muted">Already have an account? <Link to="/login" className="font-semibold text-brand hover:underline">Sign in</Link></p>
+      <p className="mt-4 text-center text-sm text-muted">{t("Already have an account?")} <Link to="/login" className="font-semibold text-brand hover:underline">{t("Sign in")}</Link></p>
     </AuthShell>
   );
 }

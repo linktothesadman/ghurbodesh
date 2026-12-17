@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
 
-// The signed-in account (JWT sign-in) and the traveller's souvenir bag
+// The signed-in account (JWT sign-in) and the traveller's TravelMart shopping bag
 const SessionContext = createContext(null);
 const EMPTY_CART = { items: [], itemCount: 0, subtotal: 0 };
 

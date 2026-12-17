@@ -20,8 +20,13 @@ import Souvenirs from "./pages/souvenirs/Souvenirs";
 import SouvenirCheckout from "./pages/souvenirs/SouvenirCheckout";
 import MyOrders from "./pages/souvenirs/MyOrders";
 import RoomListings from "./pages/manage/RoomListings";
+import HotelApplications from "./pages/manage/HotelApplications";
+import OccupancyCalendar from "./pages/manage/OccupancyCalendar";
+import StaffManagement from "./pages/manage/StaffManagement";
+import SeasonalRates from "./pages/manage/SeasonalRates";
 import Explore from "./pages/explore/Explore";
 import Wishlist from "./pages/explore/Wishlist";
+import GhurboBot from "./pages/explore/GhurboBot";
 import DemoGuide from "./pages/DemoGuide";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
@@ -50,6 +55,7 @@ export default function App() {
           <Route path="hotels/:slug/reviews" element={<Reviews />} />
           <Route path="explore" element={<Explore />} />
           <Route path="wishlist" element={<Wishlist />} />
+          <Route path="ghurbobot" element={<GhurboBot />} />
           <Route path="souvenirs" element={<Souvenirs />} />
           <Route path="souvenirs/checkout" element={<SouvenirCheckout />} />
           <Route path="orders" element={<MyOrders />} />
@@ -63,6 +69,10 @@ export default function App() {
       <Route path="manage" element={<RequireAuth roles={["hotel_manager", "admin"]}><ManagerLayout /></RequireAuth>}>
         <Route index element={<Navigate to="rooms" replace />} />
         <Route path="rooms" element={<RoomListings />} />
+        <Route path="applications" element={<HotelApplications />} />
+        <Route path="occupancy" element={<OccupancyCalendar />} />
+        <Route path="staff" element={<StaffManagement />} />
+        <Route path="seasonal-rates" element={<SeasonalRates />} />
       </Route>
 
       <Route path="frontdesk" element={<RequireAuth roles={STAFF_ROLES}><StaffLayout /></RequireAuth>}>

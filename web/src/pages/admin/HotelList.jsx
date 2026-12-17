@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import FigmaIcon from "../../components/FigmaIcon";
@@ -28,6 +29,7 @@ const VIEWS = {
 };
 
 export default function HotelList({ status }) {
+  const { t } = useLanguage();
   const view = VIEWS[status];
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
@@ -49,7 +51,7 @@ export default function HotelList({ status }) {
     <div>
       <div className="flex items-start justify-between">
         <div>
-          <div className="eyebrow">Hotel management</div>
+          <div className="eyebrow">{t("Hotel management")}</div>
           <h2 className="page-title mt-[9px]">{view.title}</h2>
           <p className="mt-1.5 text-sm leading-[21px] text-muted">{view.subtitle}</p>
         </div>

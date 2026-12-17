@@ -1,3 +1,4 @@
+import { useLanguage } from "../../lib/LanguageContext";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
@@ -11,6 +12,7 @@ import { formatDate, formatTime } from "../../lib/format";
 // Every email the app sent to the signed-in user (booking codes, receipts, ...).
 // When no email service is set up this is the only place the emails can be read.
 export default function Inbox() {
+  const { t } = useLanguage();
   const { user, userId } = useSession();
   const { data, error, loading, reload } = useApi(`/api/emails/mine?u=${userId}`);
   const [openId, setOpenId] = useState(null);
@@ -22,10 +24,10 @@ export default function Inbox() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="eyebrow">Emails to {user?.email}</div>
-          <h1 className="page-title mt-1">Inbox</h1>
-          <p className="mt-1 text-[15px] text-muted">A copy of every email GhurboDesh sent you, such as your booking check-in codes.</p>
+          <h1 className="page-title mt-1">{t("Inbox")}</h1>
+          <p className="mt-1 text-[15px] text-muted">{t("A copy of every email GhurboDesh sent you, such as your booking check-in codes.")}</p>
         </div>
-        <button className="btn-secondary h-9 px-4" onClick={reload}>Refresh</button>
+        <button className="btn-secondary h-9 px-4" onClick={reload}>{t("Refresh")}</button>
       </div>
 
       {data && !data.service.configured && (
@@ -70,7 +72,7 @@ export default function Inbox() {
             </article>
           )}
         </div>
-      ) : <Empty title="No emails yet">Book a room from a <Link to="/hotels" className="text-brand hover:underline">hotel page</Link> and your check-in code will arrive here.</Empty>)}
+      ) : <Empty title={t("No emails yet")}>Book a room from a <Link to="/hotels" className="text-brand hover:underline">hotel page</Link> and your check-in code will arrive here.</Empty>)}
     </div>
   );
 }
