@@ -246,12 +246,13 @@ def seed():
                            roomType=room_type, guests=guests, checkInDate=at(from_day), checkOutDate=at(from_day + stay), totalAmount=amount,
                            paymentStatus="paid", paidAt=at(-1), otpExpiresAt=(at(from_day + 1)).timestamp())
 
-    db[BOOKINGS].insert_many([
+    arrivals = [
         front_desk("GD-7Q2K9A", "482917", inani, "Nusrat Jahan", "Deluxe", 2, 0, 2, 19000),
         front_desk("GD-M4XP2R", "731045", inani, "Tanvir Ahmed", "Suite", 3, 0, 3, 48000),
         front_desk("GD-H8TC5W", "905362", inani, "Farhana Rahman", "Deluxe", 1, 5, 2, 19000),
         front_desk("GD-K3NV7D", "264810", by_slug["kolatoli-bay-hotel"], "Rafiq Islam", "Standard", 2, 0, 1, 4500),
-    ])
+    ]
+    db[BOOKINGS].insert_many(arrivals)
 
     # Payment & review demo trips (Nafiul) for Rahim Uddin and other guests at Inani Shore Resort
     def trip(ref, code, person, room_type, guests, from_day, stay, rate, **extra):
@@ -274,12 +275,14 @@ def seed():
     db[BOOKINGS].insert_many(trips)
 
     invoice = 100001
-    for b in (t for t in trips if t["paymentStatus"] == "paid"):
+    hotel_names = {h["_id"]: h["name"] for h in created}
+    for b in (t for t in [*arrivals, *trips] if t["paymentStatus"] == "paid"):
         n = nights(b)
         db[PAYMENTS].insert_one(new_document(
             transactionId=f"TXN{b['bookingRef'][3:]}0000", invoiceNo=f"INV-{invoice}", booking=b["_id"], user=b["user"], method="card",
             paymentReference="Card ending 4242", amount=b["totalAmount"], status="success", createdAt=b["paidAt"],
-            items=[{"description": f"{b['roomType']} – {inani['name']}", "qty": n, "rate": b["totalAmount"] / n, "amount": b["totalAmount"]}],
+            provider="builtin", demo=True, currency="BDT",  # test payments, so cancelling them can refund
+            items=[{"description": f"{b['roomType']} – {hotel_names[b['hotel']]}", "qty": n, "rate": b["totalAmount"] / n, "amount": b["totalAmount"]}],
         ))
         invoice += 1
 

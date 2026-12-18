@@ -119,7 +119,7 @@ def cancel(ref):
         raise ApiError(409, f"Only bookings that are not checked in can be cancelled; this one is {booking['status'].replace('_', ' ')}")
     if booking.get("cancellationPending"):
         raise ApiError(409, "This booking is already being cancelled")
-    online_payment = db[PAYMENTS].find_one({"booking": booking["_id"], "status": "success", "provider": "stripe"}, {"_id": 1})
+    online_payment = db[PAYMENTS].find_one({"booking": booking["_id"], "status": "success", "provider": {"$in": ["stripe", "builtin"]}}, {"_id": 1})
     if booking.get("user") and not booking.get("paidAtDesk") and (online_payment or booking.get("paymentStatus") == "unpaid"):
         # Online bookings go through the guest's cancellation policy: the refund goes back to their Stripe payment
         _, _, quote = prepare_cancellation(booking["_id"], booking["user"])
@@ -132,7 +132,10 @@ def cancel(ref):
         if email:
             subject, html = cancellation_email(booking, booking["hotel"])
             send_mail(email, subject, html, kind="booking_cancelled", booking=booking["_id"])
-        refund = f" BDT {record['refundAmount']:,.0f} refunded to the guest ({record['refundPercentage']}%)." if record.get("refundAmount") else ""
+        if record.get("refundAmount"):
+            refund = f" BDT {record['refundAmount']:,.0f} refunded to the guest ({record['refundPercentage']}%)."
+        else:
+            refund = " No refund under the hotel's cancellation policy." if record.get("paidAmount") else ""
         return reply(message=f"Booking {booking['bookingRef']} cancelled.{refund}", booking=with_rooms(booking), cancellation=record)
     # Walk-ins, bookings paid at the desk and older bookings without an online payment record:
     # any refund is paid back at the desk by Accounts

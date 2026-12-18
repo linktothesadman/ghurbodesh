@@ -118,11 +118,9 @@ def cancellation_quote(booking, payment=None, current_time=None):
     if payment.get("currency") != "BDT":
         raise ApiError(409, "Unsupported payment currency")
 
-    if (
-        payment.get("provider") != "stripe"
-        or payment.get("demo") is not True
-        or not str(payment.get("stripePaymentIntent", "")).startswith("pi_")
-    ):
+    stripe_payment = payment.get("provider") == "stripe" and str(payment.get("stripePaymentIntent", "")).startswith("pi_")
+    builtin_payment = payment.get("provider") == "builtin"  # built-in test gateway, used when no Stripe key is set
+    if payment.get("demo") is not True or not (stripe_payment or builtin_payment):
         raise ApiError(
             409,
             "This payment requires manual cancellation assistance"

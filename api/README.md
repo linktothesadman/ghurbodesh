@@ -225,6 +225,11 @@ bank `{ bankName, accountNumber, branch }`. The demo gateway declines a card end
 `123456`, and a bank account ending in `0000` (HTTP 402 with the reason). Set `PAYMENT_DELAY_MS` to change the
 simulated gateway delay (default 1200).
 
+Card payments go through the Stripe sandbox and need a test key (`STRIPE_SECRET_KEY=sk_test_...` in `api/.env`).
+Without one, the site still works: mobile banking and bank payments use the built-in test gateway (references start with
+`DEMO-`), the card tab is hidden, and cancelling a paid booking refunds it the same way. `GET /api/payment/options`
+tells the website which methods are available.
+
 With `includeSouvenirs: true` the items in the user's bag are added to the bill, taken out of stock and the bag is
 emptied once the payment goes through. A booking becomes reviewable only when the front desk checks the guest out: before that (booked or still staying)
 `/api/reviews` answers 403, and a booking can be reviewed once (409 after that).
