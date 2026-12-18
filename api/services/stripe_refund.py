@@ -7,7 +7,21 @@ from services.stripe_demo import stripe_client
 from services.cancellation import minor_units
 
 
+def builtin_refund(payment, booking_id, refund_minor):
+    """Refund of a payment made with the built-in test gateway (no Stripe key): nothing to call, it just succeeds."""
+    if payment.get("status") != "success" or payment.get("booking") != booking_id:
+        raise ApiError(409, "Successful payment for this booking required")
+    if type(refund_minor) is not int or refund_minor < 0 or refund_minor > minor_units(payment["amount"]):
+        raise ApiError(409, "Invalid refund amount")
+    if refund_minor == 0:
+        return {"refundStatus": "not_required", "refundAmount": 0, "stripeRefundId": None}
+    return {"refundStatus": "succeeded", "refundAmount": refund_minor / 100, "stripeRefundId": None}
+
+
 def refund_booking_payment(payment, booking_id, refund_minor):
+
+    if payment.get("provider") == "builtin" and payment.get("demo") is True:
+        return builtin_refund(payment, booking_id, refund_minor)
 
     if payment.get("provider") != "stripe":
         raise ApiError(409, "Unsupported payment provider")

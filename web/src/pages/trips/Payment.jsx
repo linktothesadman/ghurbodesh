@@ -21,8 +21,8 @@ const START = {
 };
 const HINTS = {
   card: "Stripe test mode: use 4242 4242 4242 4242. No real money is charged.",
-  mfs: "Stripe-backed simulation: OTP 123456 approves the payment; any other OTP is declined.",
-  bank: "Stripe-backed simulation: an account number ending in 0000 has insufficient balance.",
+  mfs: "Test payment: OTP 123456 approves the payment; any other OTP is declined.",
+  bank: "Test payment: an account number ending in 0000 has insufficient balance.",
 };
 
 // Demo Payment Gateway: pay for a hotel booking by card, mobile banking or bank
@@ -32,7 +32,12 @@ export default function Payment() {
   const navigate = useNavigate();
   const { refreshCart, userId } = useSession();
   const summary = useApi(`/api/payment/summary/${bookingId}?u=${userId}`);
-  const [method, setMethod] = useState("card");
+  // Card payments need a Stripe sandbox key in api/.env; without one only MFS and bank (built-in test gateway) are offered
+  const options = useApi("/api/payment/options");
+  const stripe = options.data?.stripe ?? false;
+  const methods = METHODS.filter(([key]) => (options.data?.methods || ["mfs", "bank"]).includes(key));
+  const [method, setMethod] = useState("mfs");
+  useEffect(() => { if (options.data?.stripe) setMethod((m) => (m === "mfs" ? "card" : m)); }, [options.data]);
   const [form, setForm] = useState(START);
   const [withBag, setWithBag] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -103,8 +108,8 @@ export default function Payment() {
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
           <form className="card p-7" onSubmit={pay}>
             <h1 className="text-[22px] font-semibold text-ink">{t("Payment details")}</h1>
-            <div className="mt-5 grid grid-cols-3 gap-2 rounded-[8px] bg-panel p-1" role="tablist">
-              {METHODS.map(([key, label]) => (
+            <div className={`mt-5 grid ${methods.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-2 rounded-[8px] bg-panel p-1`} role="tablist">
+              {methods.map(([key, label]) => (
                 <button key={key} type="button" disabled={busy} role="tab" aria-selected={method === key} onClick={() => { setMethod(key); setDeclined(null); setError(null); }}
                   className={`h-10 rounded-[6px] text-sm font-semibold transition-colors ${method === key ? "bg-brand text-white" : "text-muted hover:text-ink"}`}>
                   {t(label)}
@@ -113,12 +118,12 @@ export default function Payment() {
             </div>
 
             <p className="mt-5 font-medium text-indigo-600">
-              Powered by Stripe — Sandbox
+              {stripe ? "Powered by Stripe — Sandbox" : "Built-in test gateway"}
             </p>
             <p className="mt-2 text-xs text-muted">
               All payments are test transactions.
-              MFS and bank simulations use Stripe test cards.
-              Never enter real financial credentials.
+              {stripe ? " MFS and bank simulations use Stripe test cards." : " Card payments need a Stripe sandbox key; MFS and bank are approved by the test rules below."}
+              {" "}Never enter real financial credentials.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-4">
               {method === "card" && <p className="col-span-2 text-sm">Secure Stripe sandbox checkout. Enter test card details on Stripe. Room payment only; TravelMart items remain in your bag.</p>}

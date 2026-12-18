@@ -68,6 +68,12 @@ def validate_details(method, data):
     return None
 
 
+def stripe_ready():
+    """True when a Stripe sandbox key is set in api/.env. Without one, payments use the built-in test gateway below."""
+    import os
+    return os.getenv("STRIPE_SECRET_KEY", "").startswith("sk_test_")
+
+
 def mock_gateway(method, data):
     """(approved, reason, masked reference) from the pretend bank."""
     if method == "card":
@@ -369,14 +375,15 @@ def checkout():
     if not claimed:
         raise ApiError(409, "Another payment is already in progress")
 
-    transaction_id = "STRIPE-" + lock.upper()
+    builtin = not stripe_ready()  # no Stripe key: the built-in test gateway decides
+    transaction_id = ("DEMO-" if builtin else "STRIPE-") + lock.upper()
 
     base = {
         "transactionId": transaction_id,
         "booking": booking["_id"],
         "user": user["_id"],
         "method": method,
-        "provider": "stripe",
+        "provider": "builtin" if builtin else "stripe",
         "demo": True,
         "paymentReference": reference,
         "amount": amount,
@@ -385,14 +392,19 @@ def checkout():
     }
 
     try:
-        result = create_demo_payment(
-            amount=amount,
-            method=method,
-            reference=booking["_id"],
-            user_id=user["_id"],
-            attempt_id=lock,
-            approved=approved
-        )
+        if builtin:
+            if not approved:
+                raise ApiError(402, reason or "Payment declined")
+            result = {"stripePaymentIntent": None}
+        else:
+            result = create_demo_payment(
+                amount=amount,
+                method=method,
+                reference=booking["_id"],
+                user_id=user["_id"],
+                attempt_id=lock,
+                approved=approved
+            )
 
     except ApiError as err:
         if err.status != 402:
@@ -402,7 +414,7 @@ def checkout():
             "_id": ObjectId(),
             **base,
             "status": "failed",
-            "failureReason": "Stripe sandbox payment declined",
+            "failureReason": reason or "Stripe sandbox payment declined",
             "createdAt": now(),
             "updatedAt": now()
         })
@@ -495,7 +507,7 @@ def checkout():
                 "paymentStatus": "paid",
                 "paidAt": now(),
                 "updatedAt": now(),
-                "paymentProvider": "stripe",
+                "paymentProvider": base["provider"],
                 "paymentMethod": method
             }
         }
@@ -514,9 +526,9 @@ def checkout():
             f"<p>Method: {method.upper()}</p>"
             f"<p>Amount: BDT {bdt(amount)}</p>"
             + email_billing_details(receipt["items"])
-            + f"<p>Stripe reference: {intent_id}</p>"
-            f"<p>Your check-in OTP will arrive separately.</p>"
-            f"<p>No real money was charged.</p>",
+            + (f"<p>Stripe reference: {intent_id}</p>" if intent_id else f"<p>Reference: {html.escape(reference or '')}</p>")
+            + "<p>Your check-in OTP will arrive separately.</p>"
+            "<p>No real money was charged.</p>",
             kind="receipt",
             booking=booking["_id"],
             wait=True
@@ -532,7 +544,7 @@ def checkout():
     return reply(
         status="PAID",
         title="Demo Payment Successful",
-        message="Your Stripe sandbox payment has been verified",
+        message="Your Stripe sandbox payment has been verified" if not builtin else "Your test payment was approved",
         receipt=receipt
     )
 
@@ -545,6 +557,12 @@ def stripe_client():
     if not key.startswith("sk_test_"):
         raise ApiError(503, "Configure a Stripe sandbox secret key in api/.env")
     return stripe.StripeClient(key)
+
+
+@bp.get("/options")
+def options():
+    """GET /api/payment/options   Which payment methods work here (card needs a Stripe sandbox key)."""
+    return reply(stripe=stripe_ready(), methods=["card", "mfs", "bank"] if stripe_ready() else ["mfs", "bank"])
 
 
 @bp.post("/stripe/start")
