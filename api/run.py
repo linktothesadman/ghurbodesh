@@ -137,9 +137,6 @@ def main():
             seed()
         else:
             log("Keeping the existing data (to start over: run with --reset).")
-        from demo_images import add_demo_images
-        add_demo_images()  # fills in demo photos that are missing; never replaces uploaded ones
-
         from app import app
         try:
             server = create_server(app, host=config.HOST, port=config.PORT, threads=8)
@@ -147,6 +144,8 @@ def main():
             print(f"Port {config.PORT} is already in use: close the other program using it (or another copy of GhurboDesh) and start again.", flush=True)
             return 1
         print(f"GhurboDesh running on http://localhost:{config.PORT}", flush=True)
+        # Fill in missing demo photos in the background, so the site answers straight away after a (re)start
+        threading.Thread(target=fill_demo_images, daemon=True).start()
         server.run()
         return 0
     except KeyboardInterrupt:
@@ -157,6 +156,14 @@ def main():
     finally:
         signal.signal(signal.SIGINT, signal.SIG_IGN)  # a second Ctrl+C must not cut the clean shutdown short
         stop_mongo(mongo)
+
+
+def fill_demo_images():
+    try:
+        from demo_images import add_demo_images
+        add_demo_images()  # never replaces photos a manager uploaded
+    except Exception as err:  # a missing photo must never stop the site
+        print(f"[photos] Could not fill in demo photos: {err}", flush=True)
 
 
 if __name__ == "__main__":
