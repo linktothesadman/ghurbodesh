@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import Icon from "../components/Icon";
 import { LeafMark, LeafSprig } from "../components/Leaves";
 import UserMenu from "../components/UserMenu";
+import AccountMenu from "../components/AccountMenu";
 import { useCompare } from "../lib/CompareContext";
 import { STAFF_ROLES, useSession } from "../lib/SessionContext";
 import { useWishlist } from "../lib/WishlistContext";
@@ -42,7 +43,7 @@ export default function PublicLayout() {
       <LeafSprig className="fixed -bottom-6 -left-8 -z-10 hidden w-[170px] rotate-[18deg] text-brand/[0.09] lg:block" />
       <LeafSprig className="fixed -right-6 top-24 -z-10 hidden w-[140px] -scale-x-100 rotate-[200deg] text-[#8a6d3b]/[0.08] lg:block" />
       <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 whitespace-nowrap px-4 xl:h-[72px] xl:overflow-x-auto">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 whitespace-nowrap px-4 xl:h-[72px]">
           <Link to="/" className="flex items-center gap-1 text-[22px] font-bold tracking-tight text-brand">GhurboDesh<LeafMark className="h-[18px] w-[18px] -translate-y-1 text-[#7a9a5a]" /></Link>
           {user && (
             <nav className="hidden items-center gap-4 xl:flex">
@@ -60,11 +61,13 @@ export default function PublicLayout() {
               <Icon name="bag" size={20} />{count(cart.itemCount)}
             </NavLink>
           )}
-          <nav className="hidden items-center gap-3.5 border-l border-line pl-4 text-[13px] text-muted xl:flex">
-            {otherLinks.map((l) => <Link key={l.to} to={l.to} className="hover:text-ink">{l.label}</Link>)}
-          </nav>
-          <div className="hidden xl:block"><LanguageToggle /></div>
-          {user ? <div className="hidden xl:block"><UserMenu compact /></div> : <Link to="/login" className="btn-primary h-9 px-4">{t("Sign in")}</Link>}
+          {!user && (
+            <nav className="hidden items-center gap-3.5 text-[13px] text-muted xl:flex">
+              {otherLinks.map((l) => <Link key={l.to} to={l.to} className="hover:text-ink">{l.label}</Link>)}
+            </nav>
+          )}
+          <div className="hidden border-l border-line pl-3 xl:block"><LanguageToggle /></div>
+          {user ? <div className="hidden xl:block"><AccountMenu links={otherLinks} /></div> : <Link to="/login" className="btn-primary h-9 px-4">{t("Sign in")}</Link>}
           <button type="button" onClick={() => setMenuOpen((o) => !o)} className="-mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-panel xl:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>
             <Icon name={menuOpen ? "x" : "menu"} size={22} />

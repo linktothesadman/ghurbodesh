@@ -1,6 +1,6 @@
 # Heritage site photos
 
-Put a photo of each heritage site here, named after the site (jpg, jpeg, png or webp).
+Photos of the heritage sites (credits in CREDITS.md). To add or replace one, put a photo here, named after the site (jpg, jpeg, png or webp).
 On the next start the app shows it on the Explore page and in the wishlist. Photos already set are never replaced.
 
 - `ahsan-manzil.jpg`
