@@ -1,33 +1,38 @@
 # Render Blueprint: in the Render dashboard choose New > Blueprint and pick this repository.
 # Fill in the values marked "sync: false" when Render asks for them (they are never stored in git).
-services:
-  - type: web
-    name: ghurbodesh
-    runtime: docker
-    plan: free
-    region: singapore
-    branch: main
-    dockerfilePath: ./Dockerfile
-    healthCheckPath: /api
-    autoDeploy: true
-    envVars:
-      - key: MONGO_URI          # MongoDB Atlas connection string (mongodb+srv://...)
-        sync: false
-      - key: JWT_SECRET
-        generateValue: true
-      - key: JWT_EXPIRES_IN
-        value: 8h
-      - key: GROQ_API_KEY       # GhurboBot
-        sync: false
-      - key: STRIPE_SECRET_KEY  # optional, sk_test_... for card payments
-        sync: false
-      - key: SMTP_HOST          # smtp.gmail.com, or leave empty to keep emails in the in-app inbox
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
-      - key: MAIL_FROM
-        sync: false
+# The service goes into the "GhurboDesh" project on Render.
+projects:
+  - name: GhurboDesh
+    environments:
+      - name: Production
+        services:
+          - type: web
+            name: ghurbodesh
+            runtime: docker
+            plan: free
+            region: singapore
+            branch: main
+            dockerfilePath: ./Dockerfile
+            healthCheckPath: /api
+            autoDeploy: true
+            envVars:
+              - key: MONGO_URI          # MongoDB Atlas connection string (mongodb+srv://...)
+                sync: false
+              - key: JWT_SECRET
+                generateValue: true
+              - key: JWT_EXPIRES_IN
+                value: 8h
+              - key: GROQ_API_KEY       # GhurboBot
+                sync: false
+              - key: STRIPE_SECRET_KEY  # optional, sk_test_... for card payments
+                sync: false
+              - key: SMTP_HOST          # smtp.gmail.com, or leave empty to keep emails in the in-app inbox
+                sync: false
+              - key: SMTP_PORT
+                value: "587"
+              - key: SMTP_USER
+                sync: false
+              - key: SMTP_PASS
+                sync: false
+              - key: MAIL_FROM
+                sync: false

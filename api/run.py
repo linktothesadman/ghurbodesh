@@ -27,11 +27,16 @@ def log(message):
     print(f"[database] {message}", flush=True)
 
 
+last_db_error = None
+
+
 def reachable(uri):
+    global last_db_error
     try:
         database.connect(uri, timeout_ms=15000 if uri.startswith("mongodb+srv") else 2500)  # Atlas takes longer to answer
         return True
-    except Exception:
+    except Exception as err:
+        last_db_error = err
         return False
 
 
@@ -119,7 +124,8 @@ def main():
             log(f"Using the MongoDB at {uri.split('@')[-1] if '@' in uri else uri}")
         elif os.getenv("RENDER"):
             raise RuntimeError("Cannot reach the database. Set MONGO_URI to a MongoDB Atlas connection string in the "
-                               "Render dashboard (Environment) and check that Atlas allows connections from 0.0.0.0/0.")
+                               "Render dashboard (Environment) and check that Atlas allows connections from 0.0.0.0/0. "
+                               f"MongoDB said: {str(last_db_error).split(', Timeout:')[0][:300]}")
         else:
             mongo, uri = start_own_mongo()
             log(f"MongoDB running on {uri}")
