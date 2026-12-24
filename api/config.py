@@ -9,6 +9,10 @@ API_DIR = Path(__file__).resolve().parent
 load_dotenv(API_DIR / ".env")
 
 PORT = int(os.getenv("PORT") or 5000)
+# On a hosting service (Render sets RENDER=true) the app must listen on every address, not just this computer.
+HOST = os.getenv("HOST") or ("0.0.0.0" if os.getenv("RENDER") else "127.0.0.1")
+# The address people open the site at, used in links back from Stripe. Render fills RENDER_EXTERNAL_URL in itself.
+PUBLIC_URL = (os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
 MONGO_URI = os.getenv("MONGO_URI") or "mongodb://127.0.0.1:27017/ghurbodesh"
 
 # Sign-in tokens are signed with JWT_SECRET. Without one, a random secret is made at start-up

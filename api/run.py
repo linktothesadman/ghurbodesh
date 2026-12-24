@@ -29,7 +29,7 @@ def log(message):
 
 def reachable(uri):
     try:
-        database.connect(uri, timeout_ms=2500)
+        database.connect(uri, timeout_ms=15000 if uri.startswith("mongodb+srv") else 2500)  # Atlas takes longer to answer
         return True
     except Exception:
         return False
@@ -117,6 +117,9 @@ def main():
     try:
         if reachable(uri):
             log(f"Using the MongoDB at {uri.split('@')[-1] if '@' in uri else uri}")
+        elif os.getenv("RENDER"):
+            raise RuntimeError("Cannot reach the database. Set MONGO_URI to a MongoDB Atlas connection string in the "
+                               "Render dashboard (Environment) and check that Atlas allows connections from 0.0.0.0/0.")
         else:
             mongo, uri = start_own_mongo()
             log(f"MongoDB running on {uri}")
@@ -131,7 +134,7 @@ def main():
 
         from app import app
         try:
-            server = create_server(app, host="127.0.0.1", port=config.PORT, threads=8)
+            server = create_server(app, host=config.HOST, port=config.PORT, threads=8)
         except OSError:
             print(f"Port {config.PORT} is already in use: close the other program using it (or another copy of GhurboDesh) and start again.", flush=True)
             return 1

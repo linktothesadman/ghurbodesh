@@ -4,11 +4,10 @@ from decimal import Decimal, ROUND_HALF_UP
 from bson import ObjectId
 from flask import Blueprint, g
 import html
-import config
 
 from database import db, CARTS, SOUVENIRS, now, is_object_id, oid
 from errors import ApiError
-from helpers import body, reply
+from helpers import body, reply, site_origin
 from mailer import send_mail
 from routes.cart import cart_response
 from routes.payment import stripe_client, validate_details, mock_gateway
@@ -146,7 +145,7 @@ def start():
 
     order_id = ObjectId()
     order_ref = "SOU-" + str(order_id).upper()
-    origin = f"http://localhost:{config.PORT}"
+    origin = site_origin()
 
     order = {
         "_id": order_id,
