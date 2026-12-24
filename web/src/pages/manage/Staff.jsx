@@ -53,8 +53,8 @@ export default function Staff() {
       {loading && !data && <Loading />}
       <ErrorNote error={error} onRetry={reload} />
       {data && (data.staff.length ? (
-        <div className="card overflow-hidden">
-          <table className="w-full text-left text-sm">
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[1080px] text-left text-sm">
             <thead className="border-b border-line bg-panel text-xs text-muted">
               <tr><th className="px-5 py-3 font-medium">Name</th><th className="px-5 py-3 font-medium">Role</th><th className="px-5 py-3 font-medium">Works at</th><th className="px-5 py-3 font-medium">Police verification</th><th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">Last sign-in</th><th className="px-5 py-3" /></tr>

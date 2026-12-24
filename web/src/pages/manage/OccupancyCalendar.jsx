@@ -283,7 +283,7 @@ export default function OccupancyCalendar() {
                 <Icon name="calendar" />
                 {monthLabel}
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button className={button} onClick={() => moveMonth(-1)}>Previous</button>
                 <button className={button} onClick={() => {
                   setMonth(today().slice(0, 7));
@@ -355,7 +355,7 @@ export default function OccupancyCalendar() {
             </h2>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="border-b border-line text-muted">
                   <tr>
                     {["Room category", "Total", "Available", "Reserved", "Blocked"].map((name) => (

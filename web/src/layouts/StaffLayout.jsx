@@ -1,6 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import AppShell from "../components/AppShell";
 import { ErrorNote, Loading } from "../components/States";
 import { useSession } from "../lib/SessionContext";
 import { useApi } from "../lib/useApi";
@@ -31,12 +30,9 @@ export default function StaffLayout() {
   );
 
   return (
-    <div className="min-h-full">
-      <Sidebar subtitle="HOTEL STAFF" sections={sections} footer={{ title: desk.data?.label || "GhurboDesh Staff", subtitle: desk.data?.about || "Arrivals and check-in" }} />
-      <div className="pl-60">
-        <Header title={current?.title || "Front Desk"} />
-        <main className="px-8 py-8">{content}</main>
-      </div>
-    </div>
+    <AppShell sidebar={{ subtitle: "HOTEL STAFF", sections, footer: { title: desk.data?.label || "GhurboDesh Staff", subtitle: desk.data?.about || "Arrivals and check-in" } }}
+      header={{ title: current?.title || "Front Desk" }}>
+      {content}
+    </AppShell>
   );
 }

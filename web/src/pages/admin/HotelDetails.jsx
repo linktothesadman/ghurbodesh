@@ -15,7 +15,7 @@ const SAMPLE_PHOTOS = ["/figma/hotel-exterior.jpg", "/figma/guest-room.jpg"];
 
 function Field({ label, children, wide, small }) {
   return (
-    <div className={wide ? "col-span-3" : ""}>
+    <div className={wide ? "col-span-full" : ""}>
       <div className="text-xs leading-[18px] text-muted">{label}</div>
       <div className={`mt-1 text-ink ${small ? "text-[13px] leading-5" : "text-sm font-medium leading-[21px]"}`}>{children || "—"}</div>
     </div>
@@ -96,7 +96,7 @@ export default function HotelDetails() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,720px)_minmax(0,392px)]">
         <div className="space-y-[30px]">
           <Section title="Hotel information">
-            <div className="grid grid-cols-[230px_220px_1fr] gap-y-[23px]">
+            <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-2 sm:gap-y-[23px] md:grid-cols-[230px_220px_1fr]">
               <Field label="Application ID">{hotel.applicationId}</Field>
               <Field label="Location">{hotel.district}</Field>
               <Field label="Submitted on">{formatDate(hotel.createdAt)}</Field>
@@ -105,7 +105,7 @@ export default function HotelDetails() {
           </Section>
 
           <Section title="Owner & contact">
-            <div className="grid grid-cols-[220px_210px_1fr] pt-1.5">
+            <div className="grid grid-cols-1 gap-y-4 pt-1.5 sm:grid-cols-2 md:grid-cols-[220px_210px_1fr] md:gap-y-0">
               <Field label="Owner name" small>{hotel.owner?.name}</Field>
               <Field label="Phone number" small>{hotel.owner?.phone}</Field>
               <Field label="Email address" small>{hotel.owner?.email}</Field>
