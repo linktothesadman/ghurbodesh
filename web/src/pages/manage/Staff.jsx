@@ -56,7 +56,7 @@ export default function Staff() {
         <div className="card overflow-hidden">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line bg-panel text-xs text-muted">
-              <tr><th className="px-5 py-3 font-medium">Name</th><th className="px-5 py-3 font-medium">Role</th><th className="px-5 py-3 font-medium">Works at</th><th className="px-5 py-3 font-medium">Status</th>
+              <tr><th className="px-5 py-3 font-medium">Name</th><th className="px-5 py-3 font-medium">Role</th><th className="px-5 py-3 font-medium">Works at</th><th className="px-5 py-3 font-medium">Police verification</th><th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">Last sign-in</th><th className="px-5 py-3" /></tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -72,6 +72,11 @@ export default function Staff() {
                       {s.allHotels ? <span className="text-xs text-muted">Every hotel (older account)</span>
                         : s.hotels.map((h) => <span key={h._id} className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">{h.name}</span>)}
                     </div>
+                  </td>
+                  <td className="px-5 py-4">
+                    {s.policeVerified
+                      ? <span className="whitespace-nowrap rounded-full bg-verified-soft px-2 py-0.5 text-[11px] font-semibold text-verified">Verified</span>
+                      : <span className="whitespace-nowrap rounded-full bg-page px-2 py-0.5 text-[11px] font-medium text-muted">Not verified</span>}
                   </td>
                   <td className="px-5 py-4"><StatusBadge status={s.active ? "active" : "disabled"} />{s.mustChangePassword && <div className="mt-1 text-[11px] text-muted">Has not chosen a password yet</div>}</td>
                   <td className="px-5 py-4 text-xs text-muted">{s.lastLoginAt ? formatDate(s.lastLoginAt) : "Never"}</td>
@@ -98,7 +103,7 @@ export default function Staff() {
 function StaffDialog({ staff, hotels, roles, onClose, onDone }) {
   const isNew = !staff._id;
   const [form, setForm] = useState({
-    name: staff.name || "", email: staff.email || "", phone: staff.phone || "", password: "", staffRole: staff.staffRole || "agent",
+    name: staff.name || "", email: staff.email || "", phone: staff.phone || "", policeVerified: staff.policeVerified === true, password: "", staffRole: staff.staffRole || "agent",
     hotels: staff.hotels?.map((h) => h._id) || (hotels.length === 1 ? [hotels[0]._id] : []),
   });
   const [busy, setBusy] = useState(false);
@@ -110,7 +115,7 @@ function StaffDialog({ staff, hotels, roles, onClose, onDone }) {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
-      const body = isNew ? form : { name: form.name, phone: form.phone, staffRole: form.staffRole, hotels: form.hotels, ...(form.password ? { password: form.password } : {}) };
+      const body = isNew ? form : { name: form.name, phone: form.phone, policeVerified: form.policeVerified, staffRole: form.staffRole, hotels: form.hotels, ...(form.password ? { password: form.password } : {}) };
       const res = await api(isNew ? "/api/staff" : `/api/staff/${staff._id}`, { method: isNew ? "POST" : "PATCH", body });
       onDone(res.message);
     } catch (err) {
@@ -131,6 +136,11 @@ function StaffDialog({ staff, hotels, roles, onClose, onDone }) {
           </label>
           <label className="text-xs text-muted">Mobile number (optional)
             <input className="input mt-1" inputMode="numeric" placeholder="01XXXXXXXXX" value={form.phone} onChange={set("phone")} />
+          </label>
+          {/* A checkbox gives a real true/false value (e.target.checked), not the text "true" or "false" */}
+          <label className="flex items-center gap-2 rounded-[6px] border border-line px-3 py-2 text-sm text-ink">
+            <input type="checkbox" checked={form.policeVerified} onChange={(e) => setForm({ ...form, policeVerified: e.target.checked })} />
+            Police verification done
           </label>
           <fieldset>
             <legend className="text-xs text-muted">Role</legend>
