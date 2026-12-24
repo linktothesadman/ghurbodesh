@@ -137,6 +137,8 @@ def main():
             seed()
         else:
             log("Keeping the existing data (to start over: run with --reset).")
+        from demo_images import add_demo_images
+        add_demo_images()  # fills in demo photos that are missing; never replaces uploaded ones
 
         from app import app
         try:
