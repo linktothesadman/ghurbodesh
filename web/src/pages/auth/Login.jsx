@@ -1,4 +1,5 @@
 import LanguageToggle from "../../components/LanguageToggle";
+import Icon from "../../components/Icon";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -62,19 +63,48 @@ export default function Login() {
   );
 }
 
+const HIGHLIGHTS = [
+  { icon: "verified", text: "Hotels verified by the Tourism Board" },
+  { icon: "card", text: "Book, pay and get your check-in code by email" },
+  { icon: "compass", text: "Plan trips with GhurboBot and save places you love" },
+];
+
+// Frame for sign in, sign up and password pages: a travel photo beside the form (above it on phones)
 export function AuthShell({ title, subtitle, children }) {
   const { t } = useLanguage();
   return (
-    <div className="flex min-h-screen items-start justify-center bg-panel px-4 py-12">
-      <div className="w-full max-w-[460px]">
-        <Link to="/demo" className="mb-6 block text-center text-[26px] font-bold tracking-tight text-brand">GhurboDesh</Link>
-        <div className="mb-3 flex justify-end"><LanguageToggle /></div>
-        <div className="card p-8 shadow-sm">
-          <h1 className="text-[22px] font-semibold text-ink">{t(title)}</h1>
-          <p className="mb-6 mt-1 text-sm text-muted">{t(subtitle)}</p>
-          {children}
+    <div className="min-h-screen bg-panel lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <aside className="relative h-60 overflow-hidden sm:h-64 lg:sticky lg:top-0 lg:h-screen">
+        <img src="/hotel-images/1540541338287-41700207dee6.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/60 to-brand-dark/20 lg:bg-gradient-to-tr lg:from-brand-dark/90 lg:via-brand-dark/45 lg:to-brand-dark/15" />
+        <div className="relative flex h-full flex-col justify-between p-6 pb-10 text-white sm:p-8 sm:pb-12 lg:p-12">
+          <Link to="/demo" className="text-[24px] font-bold tracking-tight lg:text-[28px]">GhurboDesh</Link>
+          <div className="max-w-[460px]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{t("Travel Bangladesh")}</div>
+            <p className="mt-2 text-[22px] font-semibold leading-tight sm:text-[26px] lg:text-[36px]">{t("Stay somewhere trusted, from Cox's Bazar to Sylhet.")}</p>
+            <ul className="mt-8 hidden space-y-3.5 lg:block">
+              {HIGHLIGHTS.map((h) => (
+                <li key={h.icon} className="flex items-center gap-3 text-[15px] text-white/90">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur"><Icon name={h.icon} size={17} /></span>
+                  {t(h.text)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="hidden text-xs text-white/60 lg:block">CSE471 · Group 04</div>
         </div>
-      </div>
+      </aside>
+
+      <main className="relative -mt-6 rounded-t-[20px] bg-panel px-4 pb-12 pt-6 sm:px-6 lg:mt-0 lg:flex lg:min-h-screen lg:items-center lg:justify-center lg:rounded-none lg:py-12">
+        <div className="mx-auto w-full max-w-[460px]">
+          <div className="mb-3 flex justify-end"><LanguageToggle /></div>
+          <div className="card p-6 shadow-[0_12px_40px_-16px_rgba(17,85,64,0.25)] sm:p-8">
+            <h1 className="text-[24px] font-semibold text-ink">{t(title)}</h1>
+            <p className="mb-6 mt-1 text-sm text-muted">{t(subtitle)}</p>
+            {children}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
