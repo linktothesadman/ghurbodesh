@@ -103,7 +103,7 @@ export default function SouvenirCheckout() {
   if (order) return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="card p-8">
-        <div className="text-3xl text-green-700 font-bold">
+        <div className="text-3xl text-brand font-bold">
           {t("Payment successful")}
         </div>
         <p className="mt-2 text-muted">
@@ -184,7 +184,7 @@ export default function SouvenirCheckout() {
           {t("Payment cancelled. Your bag is still saved.")}
         </p>
       )}
-      {error && <p className="text-red-600">{error}</p>}
+      {error && <p className="text-rejected">{error}</p>}
       <form onSubmit={pay}
         className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <section className="card p-6 space-y-5">
@@ -228,7 +228,7 @@ export default function SouvenirCheckout() {
                   className={
                     "rounded-lg border p-3 font-medium " +
                     (method === value
-                      ? "border-green-700 bg-green-50 text-green-800"
+                      ? "border-brand bg-brand-soft text-brand-dark"
                       : "border-line")
                   }
                 >
@@ -329,7 +329,7 @@ export default function SouvenirCheckout() {
           ))}
           <div className="border-t border-line pt-4 flex justify-between">
             <span>{t("Delivery")}</span>
-            <span className="text-green-700">{t("Free")}</span>
+            <span className="text-brand">{t("Free")}</span>
           </div>
           <div className="border-t border-line pt-4 flex justify-between font-bold text-lg">
             <span>{t("Total payable")}</span>

@@ -36,7 +36,7 @@ export default function MyOrders() {
               </p>
             </div>
             <span className={o.paymentStatus === "paid"
-              ? "text-green-700 font-semibold"
+              ? "text-brand font-semibold"
               : "text-amber-700 font-semibold"}>
               {o.paymentStatus === "paid" ? t("PAID") : t(o.paymentStatus)}
             </span>

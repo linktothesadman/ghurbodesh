@@ -149,13 +149,13 @@ export default function PhysicalInventory({ hotel, onChange }) {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-rejected">
           {error}
         </p>
       )}
 
       {notice && (
-        <p role="status" className="text-sm text-green-700">
+        <p role="status" className="text-sm text-brand">
           {notice}
         </p>
       )}
@@ -224,7 +224,7 @@ export default function PhysicalInventory({ hotel, onChange }) {
           <button
             type="submit"
             disabled={busy || loading}
-            className="rounded-lg bg-green-700 text-white px-4 py-2"
+            className="rounded-lg bg-brand text-white px-4 py-2"
           >
             {busy ? "Please wait..." :
               editing ? "Save changes" : "Add physical room"}
@@ -283,7 +283,7 @@ export default function PhysicalInventory({ hotel, onChange }) {
                     disabled={busy || loading || room.status !== "available"}
                     onClick={() => remove(room)}
                     title="Delete physical room, subject to reservation and maintenance protection"
-                    className="text-red-600 disabled:opacity-40"
+                    className="text-rejected disabled:opacity-40"
                   >Delete</button>
                 </td>
               </tr>
