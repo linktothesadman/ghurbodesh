@@ -165,7 +165,7 @@ export default function RoomListings() {
           <h1 className="page-title mt-1">{t("Room listings")}</h1>
           <p className="mt-1 text-[15px] text-muted">Create, update and publish the rooms guests see. Keep rates, capacity and amenities current.</p>
         </div>
-        <label className="w-[280px]">
+        <label className="w-full sm:w-[280px]">
           <span className="text-xs text-muted">{t("Property")}</span>
           <select disabled={uploading || busy || hotelPhotoBusy} className="input mt-1" value={hotel || ""} onChange={(e) => setParams({ hotel: e.target.value })}>
             {(hotels.data?.hotels || []).map((h) => <option key={h._id} value={h.slug}>{h.name}</option>)}
@@ -198,9 +198,9 @@ export default function RoomListings() {
       </div>
 
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
-        <section className="card p-6">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_400px]">
+        <section className="card min-w-0 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-ink">{t("Your rooms")}</h2>
             <button className="btn-primary" disabled={uploading || busy} onClick={startNew}><Icon name="plus" size={16} /> Add new room</button>
           </div>
@@ -216,7 +216,7 @@ export default function RoomListings() {
               <option value="all">Status: All</option><option value="published">Published</option><option value="draft">Draft</option>
             </select>
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             {[["all", `All rooms (${s.all})`], ["published", `Published (${s.published})`], ["draft", `Drafts (${s.drafts})`]].map(([key, label]) => (
               <button key={key} onClick={() => setFilters((f) => ({ ...f, status: key }))} aria-pressed={filters.status === key}
                 className={`h-8 rounded-[6px] px-3 text-[13px] font-medium ${filters.status === key ? "bg-brand text-white" : "border border-line bg-surface text-ink-2 hover:bg-panel"}`}>{label}</button>
@@ -227,9 +227,9 @@ export default function RoomListings() {
             {rooms.loading && !rooms.data && <Loading />}
             <ErrorNote error={rooms.error} onRetry={rooms.reload} />
             {rooms.data && (rooms.data.rooms.length ? rooms.data.rooms.map((r) => (
-              <div key={r._id} className={`flex items-center gap-4 rounded-[8px] border p-3 ${editing?._id === r._id ? "border-brand bg-brand-soft/40" : "border-line"}`}>
+              <div key={r._id} className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[8px] border p-3 sm:flex-nowrap ${editing?._id === r._id ? "border-brand bg-brand-soft/40" : "border-line"}`}>
                 <SafeImage src={r.imageUrl} alt="" className="h-16 w-20 shrink-0 rounded-[6px]" icon="bed" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[150px] flex-1">
                   <div className="font-semibold text-ink">{r.roomName}</div>
                   <div className="text-xs text-muted">
                     Inventory: {r.inventoryType || "Not linked"}

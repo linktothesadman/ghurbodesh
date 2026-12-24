@@ -38,12 +38,12 @@ export default function CodeInput({ value, onChange, onComplete, disabled }) {
   };
 
   return (
-    <div className="flex gap-3" onPaste={(e) => { e.preventDefault(); handlePaste(e.clipboardData.getData("text")); }}>
+    <div className="flex gap-2 sm:gap-3" onPaste={(e) => { e.preventDefault(); handlePaste(e.clipboardData.getData("text")); }}>
       {digits.map((d, i) => (
         <input key={i} ref={(el) => (refs.current[i] = el)} value={d} disabled={disabled}
           inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label={`Digit ${i + 1}`}
           onChange={(e) => handleChange(i, e)} onKeyDown={(e) => handleKey(i, e)} onFocus={(e) => e.target.select()}
-          className="h-16 w-14 rounded-[12px] border border-line bg-surface text-center text-2xl font-semibold text-ink outline-none
+          className="h-14 w-11 shrink-0 rounded-[12px] sm:h-16 sm:w-14 border border-line bg-surface text-center text-2xl font-semibold text-ink outline-none
             focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:bg-page" />
       ))}
     </div>

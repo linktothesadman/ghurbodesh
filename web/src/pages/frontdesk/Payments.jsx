@@ -42,8 +42,8 @@ export default function Payments() {
         {unpaid.loading && !unpaid.data && <Loading />}
         <ErrorNote error={unpaid.error} onRetry={unpaid.reload} />
         {unpaid.data && (unpaid.data.bookings.length ? (
-          <div className="card overflow-hidden">
-            <table className="w-full text-left text-sm">
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="border-b border-line bg-panel text-xs text-muted">
                 <tr><th className="px-5 py-3 font-medium">Booking</th><th className="px-5 py-3 font-medium">Guest</th><th className="px-5 py-3 font-medium">Stay</th>
                   <th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 font-medium">Amount</th><th className="px-5 py-3" /></tr>
@@ -70,8 +70,8 @@ export default function Payments() {
         {payments.loading && !payments.data && <Loading />}
         <ErrorNote error={payments.error} onRetry={payments.reload} />
         {payments.data && (payments.data.payments.length ? (
-          <div className="card overflow-hidden">
-            <table className="w-full text-left text-sm">
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="border-b border-line bg-panel text-xs text-muted">
                 <tr><th className="px-5 py-3 font-medium">Invoice</th><th className="px-5 py-3 font-medium">Booking</th><th className="px-5 py-3 font-medium">Method</th>
                   <th className="px-5 py-3 font-medium">Taken</th><th className="px-5 py-3 font-medium">Date</th><th className="px-5 py-3 font-medium">Amount</th><th className="px-5 py-3 font-medium">Status</th></tr>

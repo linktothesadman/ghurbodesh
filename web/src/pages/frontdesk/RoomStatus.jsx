@@ -53,8 +53,8 @@ export default function RoomStatus() {
       {board.loading && !board.data && <Loading />}
       <ErrorNote error={board.error} onRetry={board.reload} />
       {board.data && (rooms.length ? (
-        <div className="card overflow-hidden">
-          <table className="w-full text-left text-sm">
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="border-b border-line bg-panel text-xs text-muted">
               <tr><th className="px-5 py-3 font-medium">Room</th><th className="px-5 py-3 font-medium">Type</th><th className="px-5 py-3 font-medium">Floor</th>
                 <th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 font-medium">Last change</th><th className="px-5 py-3" /></tr>

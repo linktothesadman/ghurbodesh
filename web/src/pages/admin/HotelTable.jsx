@@ -14,7 +14,8 @@ export default function HotelTable({ hotels, columns = ["owner", "location", "su
     status: "Status",
   };
   return (
-    <table className="w-full table-fixed text-left">
+    <div className="overflow-x-auto">
+    <table className="w-full min-w-[720px] table-fixed text-left">
       <thead>
         <tr className="h-12 bg-panel text-xs font-medium leading-[18px] text-muted">
           <th className="w-[25%] pl-6 font-medium">{t("Hotel name")}</th>
@@ -45,5 +46,6 @@ export default function HotelTable({ hotels, columns = ["owner", "location", "su
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import AppShell from "../components/AppShell";
 import { useSession } from "../lib/SessionContext";
 import { otherTools } from "./otherTools";
 
@@ -17,12 +16,9 @@ export default function ManagerLayout() {
   ];
   const sections = [{ title: "Property", items }, ...otherTools(user?.role, "manage")];
   return (
-    <div className="min-h-full">
-      <Sidebar subtitle="HOTEL MANAGER" sections={sections} footer={{ title: "GhurboDesh Partners", subtitle: "Manage what guests see" }} />
-      <div className="pl-60">
-        <Header title={items.find((i) => pathname.startsWith(i.to))?.title || "Property Management"} />
-        <main className="px-8 py-8"><Outlet /></main>
-      </div>
-    </div>
+    <AppShell sidebar={{ subtitle: "HOTEL MANAGER", sections, footer: { title: "GhurboDesh Partners", subtitle: "Manage what guests see" } }}
+      header={{ title: items.find((i) => pathname.startsWith(i.to))?.title || "Property Management" }}>
+      <Outlet />
+    </AppShell>
   );
 }

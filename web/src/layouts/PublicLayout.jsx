@@ -1,5 +1,6 @@
 import LanguageToggle from "../components/LanguageToggle";
 import { useLanguage } from "../lib/LanguageContext";
+import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import Icon from "../components/Icon";
 import UserMenu from "../components/UserMenu";
@@ -16,45 +17,74 @@ export default function PublicLayout() {
   const link = ({ isActive }) => `text-sm font-medium ${isActive ? "text-brand" : "text-ink-2 hover:text-ink"}`;
   const count = (n) => (n ? <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[11px] text-white">{n}</span> : null);
   const role = user?.role;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const close = () => setMenuOpen(false);
+  const mainLinks = [
+    { to: "/hotels", label: t("Hotels") },
+    { to: "/compare", label: t("Compare"), n: items.length },
+    { to: "/explore", label: t("Explore") },
+    { to: "/ghurbobot", label: "GhurboBot" },
+    { to: "/wishlist", label: t("Wishlist"), n: wishlist.count },
+    { to: "/souvenirs", label: "TravelMart" },
+    { to: "/trips", label: t("My trips") },
+    { to: "/orders", label: t("My orders") },
+  ];
+  const otherLinks = [
+    STAFF_ROLES.includes(role) && { to: "/frontdesk", label: t("Front desk") },
+    (role === "hotel_manager" || role === "admin") && { to: "/manage/rooms", label: t("Hotel manager") },
+    role === "admin" && { to: "/admin", label: t("Admin") },
+    { to: "/demo", label: t("Demo guide") },
+  ].filter(Boolean);
+  const mobileLink = ({ isActive }) => `flex items-center rounded-md px-3 py-2.5 text-[15px] font-medium ${isActive ? "bg-brand-soft text-brand" : "text-ink-2 hover:bg-panel"}`;
   return (
     <div className="min-h-full">
       <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-3 whitespace-nowrap overflow-x-auto px-4">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 whitespace-nowrap px-4 xl:h-[72px] xl:overflow-x-auto">
           <Link to="/" className="text-[22px] font-bold tracking-tight text-brand">GhurboDesh</Link>
           {user && (
-            <nav className="flex items-center gap-4">
-              <NavLink to="/hotels" className={link}>{t("Hotels")}</NavLink>
-              <NavLink to="/compare" className={link}>{t("Compare")}{count(items.length)}</NavLink>
-              <NavLink to="/explore" className={link}>{t("Explore")}</NavLink>
-              <NavLink to="/ghurbobot" className={link}>GhurboBot</NavLink>
-              <NavLink to="/wishlist" className={link}>{t("Wishlist")}{count(wishlist.count)}</NavLink>
-              <NavLink to="/souvenirs" className={link}>TravelMart</NavLink>
-              <NavLink to="/trips" className={link}>{t("My trips")}</NavLink>
-              <NavLink to="/orders" className={link}>{t("My orders")}</NavLink>
+            <nav className="hidden items-center gap-4 xl:flex">
+              {mainLinks.map((l) => <NavLink key={l.to} to={l.to} className={link}>{l.label}{count(l.n)}</NavLink>)}
             </nav>
           )}
           <div className="flex-1" />
           {user && (
-            <NavLink to="/inbox" className="flex items-center text-ink-2 hover:text-ink" aria-label={t("Inbox")} title={t("Inbox")}>
+            <NavLink to="/inbox" onClick={close} className="flex items-center text-ink-2 hover:text-ink" aria-label={t("Inbox")} title={t("Inbox")}>
               <Icon name="mail" size={20} />
             </NavLink>
           )}
           {user && (
-            <NavLink to="/souvenirs" className="flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink" aria-label={t("Your bag")}>
+            <NavLink to="/souvenirs" onClick={close} className="flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink" aria-label={t("Your bag")}>
               <Icon name="bag" size={20} />{count(cart.itemCount)}
             </NavLink>
           )}
-          <nav className="flex items-center gap-3.5 border-l border-line pl-4 text-[13px] text-muted">
-            {STAFF_ROLES.includes(role) && <Link to="/frontdesk" className="hover:text-ink">{t("Front desk")}</Link>}
-            {(role === "hotel_manager" || role === "admin") && <Link to="/manage/rooms" className="hover:text-ink">{t("Hotel manager")}</Link>}
-            {role === "admin" && <Link to="/admin" className="hover:text-ink">{t("Admin")}</Link>}
-            <Link to="/demo" className="hover:text-ink">{t("Demo guide")}</Link>
+          <nav className="hidden items-center gap-3.5 border-l border-line pl-4 text-[13px] text-muted xl:flex">
+            {otherLinks.map((l) => <Link key={l.to} to={l.to} className="hover:text-ink">{l.label}</Link>)}
           </nav>
-          <LanguageToggle />
-          {user ? <UserMenu compact /> : <Link to="/login" className="btn-primary h-9 px-4">{t("Sign in")}</Link>}
+          <div className="hidden xl:block"><LanguageToggle /></div>
+          {user ? <div className="hidden xl:block"><UserMenu compact /></div> : <Link to="/login" className="btn-primary h-9 px-4">{t("Sign in")}</Link>}
+          <button type="button" onClick={() => setMenuOpen((o) => !o)} className="-mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-panel xl:hidden"
+            aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>
+            <Icon name={menuOpen ? "x" : "menu"} size={22} />
+          </button>
         </div>
+        {menuOpen && (
+          <div className="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-line bg-surface px-4 pb-5 pt-3 xl:hidden">
+            {user && (
+              <nav className="grid grid-cols-2 gap-1">
+                {mainLinks.map((l) => <NavLink key={l.to} to={l.to} onClick={close} className={mobileLink}>{l.label}{count(l.n)}</NavLink>)}
+              </nav>
+            )}
+            <nav className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-3 pt-3 text-[13px] text-muted">
+              {otherLinks.map((l) => <Link key={l.to} to={l.to} onClick={close} className="hover:text-ink">{l.label}</Link>)}
+            </nav>
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-line px-1 pt-4">
+              <LanguageToggle />
+              {user && <UserMenu showName />}
+            </div>
+          </div>
+        )}
       </header>
-      <main className="mx-auto max-w-[1240px] px-6 py-8"><Outlet /></main>
+      <main className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8"><Outlet /></main>
     </div>
   );
 }

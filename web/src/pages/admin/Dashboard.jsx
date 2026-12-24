@@ -22,13 +22,13 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="flex justify-between">
+      <div className="flex flex-col-reverse justify-between sm:flex-row">
         <div>
           <div className="eyebrow">{t("Overview")}</div>
           <h2 className="page-title mt-[9px]">{t("Dashboard")}</h2>
           <p className="mt-1.5 text-sm leading-[21px] text-muted">Welcome back, {user?.name.split(" ")[0]}. Here’s your hotel application overview.</p>
         </div>
-        <div className="mt-[43px] text-xs leading-[18px] text-muted">{formatLongDate(new Date())}</div>
+        <div className="whitespace-nowrap text-xs leading-[18px] text-muted sm:mt-[43px]">{formatLongDate(new Date())}</div>
       </div>
 
       <ErrorNote error={stats.error} onRetry={stats.reload} className="mt-6" />
@@ -46,7 +46,7 @@ export default function Dashboard() {
       </div>
 
       <section className="mt-[38px]">
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-semibold leading-[27px] text-ink">{t("Recent applications")}</h3>
             <p className="mt-[5px] text-[13px] leading-5 text-muted">The latest hotels joining GhurboDesh.</p>
