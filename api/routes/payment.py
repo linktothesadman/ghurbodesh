@@ -15,10 +15,9 @@ from bson import ObjectId
 from flask import Blueprint, Response, g, jsonify
 from pymongo.errors import DuplicateKeyError
 
-import config
 from database import BOOKINGS, CARTS, DHAKA, HOTELS, PAYMENTS, SOUVENIRS, UNSET, USERS, db, dhaka_date, now, populate
 from errors import ApiError
-from helpers import body, find_own_booking, reply
+from helpers import body, find_own_booking, reply, site_origin
 from mailer import send_mail
 from models.booking import nights as nights_of
 from models.review import round_half_up
@@ -587,7 +586,7 @@ def stripe_start():
         raise ApiError(409, "Checkout already in progress")
     from decimal import Decimal, ROUND_HALF_UP
     amount = int((Decimal(str(total(bill_lines(booking)))) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    origin = f"http://localhost:{config.PORT}"
+    origin = site_origin()
     path = f"/trips/{booking['_id']}/pay"
     try:
         session = client.v1.checkout.sessions.create({"mode": "payment", "allowed_payment_method_types": ["card"], "line_items": [{"price_data": {"currency": "bdt", "unit_amount": amount, "product_data": {"name": f"GhurboDesh booking {booking['bookingRef']}"}}, "quantity": 1}], "success_url": origin + path + "?stripe=success", "cancel_url": origin + path + "?stripe=cancel", "metadata": {"booking": str(booking["_id"]), "user": str(g.user["_id"]) }}, options={"idempotency_key": lock})

@@ -3,6 +3,8 @@ from datetime import datetime
 
 from flask import jsonify, request
 
+import config
+
 from database import BOOKINGS, DAY, DHAKA, HOTELS, db, is_object_id, oid, populate
 from errors import ApiError
 
@@ -71,3 +73,8 @@ def find_own_booking(id_or_ref, user):
     if booking.get("user") != user["_id"]:
         raise ApiError(403, "This booking belongs to another user")
     return populate(booking, "hotel", HOTELS, ["name", "slug", "district", "address", "checkInTime", "checkOutTime"])
+
+
+def site_origin():
+    """The address the site is opened at (e.g. http://localhost:5000 or the Render address), for links back to it."""
+    return config.PUBLIC_URL or request.host_url.rstrip("/")

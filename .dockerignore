@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/.venv
+**/.data
+**/__pycache__
+**/*.pyc
+**/.env
+web/dist
+*.bat

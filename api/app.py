@@ -158,4 +158,4 @@ if __name__ == "__main__":
     database.connect(config.MONGO_URI)
     database.ensure_indexes()
     print(f"GhurboDesh running on http://localhost:{config.PORT}", flush=True)
-    serve(app, host="127.0.0.1", port=config.PORT, threads=8)
+    serve(app, host=config.HOST, port=config.PORT, threads=8)

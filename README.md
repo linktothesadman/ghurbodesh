@@ -116,6 +116,22 @@ elsewhere `.venv/bin/python`):
 | `python app.py` | API only, on the MongoDB in `MONGO_URI` |
 | `python seed.py` | load the demo data into `MONGO_URI` (wipes it first) |
 
+## Put it online (Render)
+
+The repository has a `Dockerfile` and a `render.yaml`, so Render builds the website and runs the API as one web service.
+
+1. **Database:** make a free cluster on MongoDB Atlas (cloud.mongodb.com). Under Database Access add a user with a
+   password; under Network Access allow `0.0.0.0/0`. Copy the connection string (Connect > Drivers), e.g.
+   `mongodb+srv://user:password@cluster0.xxxxx.mongodb.net/ghurbodesh`.
+2. **Render:** at dashboard.render.com choose **New > Blueprint**, connect GitHub and pick this repository.
+3. Render asks for the settings marked in `render.yaml`: paste `MONGO_URI`, and the keys from your own `api/.env`
+   (`GROQ_API_KEY`, `STRIPE_SECRET_KEY`, the Gmail settings). Leave any of them empty to switch that feature off.
+4. Deploy. The first start loads the demo data; the site is at `https://<name>.onrender.com`.
+
+On the free plan the site sleeps after 15 minutes without visits and takes about a minute to wake up. Photos that
+managers upload are kept only until the next deploy or restart. Render's free plan may block sending email: the
+emails then still appear in the in-app inbox.
+
 ## Features
 | Feature | Website | API |
 |---|---|---|
