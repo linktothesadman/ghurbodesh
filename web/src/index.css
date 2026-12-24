@@ -9,35 +9,36 @@
   /* Taken from the Figma file "GhurboDesh - Hotel Approval Portal" */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-page: #ffffff;
-  --color-surface: #ffffff;
-  --color-panel: #f7f8f7;      /* sidebar, cards, table heading, inputs */
-  --color-line: #e6eae7;
-  --color-line-soft: #eef0ee;
+  /* Warm "cozy" palette: linen-beige whites, earthy inks and a softer forest green */
+  --color-page: #f8f3ea;       /* page background: light linen beige */
+  --color-surface: #fffcf6;    /* cards, header: warm cream white */
+  --color-panel: #f3ece0;      /* sidebar, table heading, inputs */
+  --color-line: #e6dccd;
+  --color-line-soft: #eee6d9;
 
-  --color-ink: #1f2925;
-  --color-ink-2: #3d4842;
-  --color-muted: #68736d;
-  --color-faint: #9aa39e;
+  --color-ink: #2b2620;
+  --color-ink-2: #4a4239;
+  --color-muted: #7a6e60;
+  --color-faint: #a99d8e;
 
-  --color-brand: #176b50;
-  --color-brand-dark: #115540;
-  --color-brand-soft: #eaf3ee;
+  --color-brand: #2f6a4c;
+  --color-brand-dark: #22523a;
+  --color-brand-soft: #e7eedf;
 
-  --color-neutral-soft: #eef0ee; /* pending / rejected badges */
-  --color-neutral-ink: #58645d;
+  --color-neutral-soft: #eee6d9; /* pending / rejected badges */
+  --color-neutral-ink: #675d51;
 
-  --color-verified: #176b50;
-  --color-verified-soft: #eaf3ee;
-  --color-rejected: #ba3838;
-  --color-rejected-soft: #fcefef;
-  --color-pending: #a15c07;      /* warnings, stars */
-  --color-pending-soft: #fdf5e8;
-  --color-info: #2b5ea7;
-  --color-info-soft: #edf3fb;
+  --color-verified: #2f6a4c;
+  --color-verified-soft: #e7eedf;
+  --color-rejected: #b2493a;
+  --color-rejected-soft: #f8eae4;
+  --color-pending: #9c5c12;      /* warnings, stars */
+  --color-pending-soft: #faefdb;
+  --color-info: #3d628c;
+  --color-info-soft: #eaeff4;
 
-  --radius-card: 8px;
-  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-control: 7px;
   --radius-badge: 5px;
 }
 

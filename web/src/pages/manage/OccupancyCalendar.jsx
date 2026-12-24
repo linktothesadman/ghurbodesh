@@ -193,13 +193,13 @@ export default function OccupancyCalendar() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+        <div role="alert" className="rounded-lg bg-rejected-soft p-4 text-sm text-rejected">
           {error}
         </div>
       )}
 
       {message && (
-        <div role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
+        <div role="status" className="rounded-lg bg-brand-soft p-4 text-sm text-brand">
           {message}
         </div>
       )}
@@ -265,9 +265,9 @@ export default function OccupancyCalendar() {
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             {[
               ["Total rooms", current?.total, "text-ink"],
-              ["Available", current?.available, "text-green-700"],
-              ["Reserved", current?.reserved, "text-red-600"],
-              ["Blocked", current?.blocked, "text-gray-600"],
+              ["Available", current?.available, "text-brand"],
+              ["Reserved", current?.reserved, "text-rejected"],
+              ["Blocked", current?.blocked, "text-neutral-ink"],
             ].map(([label, value, color]) => (
               <div key={label} className="rounded-xl border border-line bg-panel p-5">
                 <p className="text-sm text-muted">{label}</p>
@@ -295,9 +295,9 @@ export default function OccupancyCalendar() {
             </div>
 
             <div className="mb-4 flex flex-wrap gap-4 text-xs font-medium">
-              <span className="text-green-700">● Available</span>
-              <span className="text-red-600">● Reserved / occupied</span>
-              <span className="text-gray-600">● Maintenance</span>
+              <span className="text-brand">● Available</span>
+              <span className="text-rejected">● Reserved / occupied</span>
+              <span className="text-neutral-ink">● Maintenance</span>
             </div>
 
             <div className="overflow-x-auto">
@@ -334,13 +334,13 @@ export default function OccupancyCalendar() {
                     <div className="mb-2 text-sm font-semibold">
                       {Number(day.date.slice(-2))}
                     </div>
-                    <div className="rounded bg-green-100 px-2 py-1 text-xs text-green-800">
+                    <div className="rounded bg-brand-soft px-2 py-1 text-xs text-brand-dark">
                       {day.available} available
                     </div>
-                    <div className="rounded bg-red-100 px-2 py-1 text-xs text-red-800">
+                    <div className="rounded bg-rejected-soft px-2 py-1 text-xs text-rejected">
                       {day.reserved} reserved
                     </div>
-                    <div className="rounded bg-gray-200 px-2 py-1 text-xs text-gray-700">
+                    <div className="rounded bg-neutral-soft px-2 py-1 text-xs text-neutral-ink">
                       {day.blocked} blocked
                     </div>
                   </button>
@@ -368,9 +368,9 @@ export default function OccupancyCalendar() {
                     <tr key={room.roomType} className="border-b border-line">
                       <td className="p-3 font-medium">{room.roomType}</td>
                       <td className="p-3">{room.total}</td>
-                      <td className="p-3 text-green-700">{room.available}</td>
-                      <td className="p-3 text-red-600">{room.reserved}</td>
-                      <td className="p-3 text-gray-600">{room.blocked}</td>
+                      <td className="p-3 text-brand">{room.available}</td>
+                      <td className="p-3 text-rejected">{room.reserved}</td>
+                      <td className="p-3 text-neutral-ink">{room.blocked}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -476,7 +476,7 @@ export default function OccupancyCalendar() {
                   <button
                     disabled={busy}
                     onClick={() => removeBlock(block)}
-                    className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="rounded-lg border border-rejected/30 px-4 py-2 text-sm font-medium text-rejected hover:bg-rejected-soft disabled:opacity-50"
                   >
                     Remove block
                   </button>

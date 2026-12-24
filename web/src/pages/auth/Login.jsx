@@ -1,5 +1,6 @@
 import LanguageToggle from "../../components/LanguageToggle";
 import Icon from "../../components/Icon";
+import { LeafMark, LeafSprig } from "../../components/Leaves";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -77,8 +78,9 @@ export function AuthShell({ title, subtitle, children }) {
       <aside className="relative h-60 overflow-hidden sm:h-64 lg:sticky lg:top-0 lg:h-screen">
         <img src="/hotel-images/1540541338287-41700207dee6.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/60 to-brand-dark/20 lg:bg-gradient-to-tr lg:from-brand-dark/90 lg:via-brand-dark/45 lg:to-brand-dark/15" />
+        <LeafSprig className="absolute -bottom-10 -right-8 hidden w-[260px] rotate-[-20deg] text-white/[0.14] lg:block" />
         <div className="relative flex h-full flex-col justify-between p-6 pb-10 text-white sm:p-8 sm:pb-12 lg:p-12">
-          <Link to="/demo" className="text-[24px] font-bold tracking-tight lg:text-[28px]">GhurboDesh</Link>
+          <Link to="/demo" className="flex items-center gap-1.5 text-[24px] font-bold tracking-tight lg:text-[28px]">GhurboDesh<LeafMark className="h-5 w-5 -translate-y-1 text-[#cfe3b4] lg:h-6 lg:w-6" /></Link>
           <div className="max-w-[460px]">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{t("Travel Bangladesh")}</div>
             <p className="mt-2 text-[22px] font-semibold leading-tight sm:text-[26px] lg:text-[36px]">{t("Stay somewhere trusted, from Cox's Bazar to Sylhet.")}</p>
@@ -96,7 +98,9 @@ export function AuthShell({ title, subtitle, children }) {
       </aside>
 
       <main className="relative -mt-6 rounded-t-[20px] bg-panel px-4 pb-12 pt-6 sm:px-6 lg:mt-0 lg:flex lg:min-h-screen lg:items-center lg:justify-center lg:rounded-none lg:py-12">
-        <div className="mx-auto w-full max-w-[460px]">
+        <LeafSprig className="absolute right-0 top-10 hidden w-[150px] -scale-x-100 rotate-[160deg] text-brand/[0.1] lg:block" />
+        <LeafSprig className="absolute bottom-0 left-2 hidden w-[120px] rotate-[24deg] text-[#8a6d3b]/[0.1] lg:block" />
+        <div className="relative mx-auto w-full max-w-[460px]">
           <div className="mb-3 flex justify-end"><LanguageToggle /></div>
           <div className="card p-6 shadow-[0_12px_40px_-16px_rgba(17,85,64,0.25)] sm:p-8">
             <h1 className="text-[24px] font-semibold text-ink">{t(title)}</h1>

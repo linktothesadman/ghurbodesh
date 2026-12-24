@@ -13,7 +13,7 @@ const empty = {
   active: true
 };
 
-const field = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
+const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm";
 const primary = "rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const secondary = "rounded-lg border border-line px-3 py-2 text-sm";
 
@@ -33,9 +33,9 @@ export default function SeasonalRates() {
         </p>
       </div>
 
-      {properties.error && <p className="text-red-600">{String(properties.error)}</p>}
+      {properties.error && <p className="text-rejected">{String(properties.error)}</p>}
 
-      <div className="rounded-xl border border-line bg-white p-5">
+      <div className="rounded-xl border border-line bg-surface p-5">
         <label className="mb-2 block text-sm font-semibold">{t("Select property")}</label>
         <select className={field} value={hotel}
           onChange={e => setSelected(e.target.value)}>
@@ -142,11 +142,11 @@ function RateEditor({ hotel }) {
 
   return (
     <div className="space-y-6">
-      {failure && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{failure}</div>}
-      {message && <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{message}</div>}
-      {error && <p className="text-red-600">{String(error)}</p>}
+      {failure && <div className="rounded-lg bg-rejected-soft p-3 text-sm text-rejected">{failure}</div>}
+      {message && <div className="rounded-lg bg-brand-soft p-3 text-sm text-brand">{message}</div>}
+      {error && <p className="text-rejected">{String(error)}</p>}
 
-      <form onSubmit={save} className="rounded-xl border border-line bg-white p-5">
+      <form onSubmit={save} className="rounded-xl border border-line bg-surface p-5">
         <h2 className="mb-4 text-lg font-bold">
           {editing ? "Edit seasonal rate" : "Create seasonal rate"}
         </h2>
@@ -207,7 +207,7 @@ function RateEditor({ hotel }) {
         </div>
 
         {room && (
-          <div className="mt-4 rounded-lg bg-green-50 p-4">
+          <div className="mt-4 rounded-lg bg-brand-soft p-4">
             <p className="text-sm">Base nightly rate: {taka(room.pricePerNight)}</p>
             <p className="mt-1 text-xl font-bold text-brand">
               Adjusted rate: {taka(
@@ -229,7 +229,7 @@ function RateEditor({ hotel }) {
         </div>
       </form>
 
-      <div className="rounded-xl border border-line bg-white p-5">
+      <div className="rounded-xl border border-line bg-surface p-5">
         <h2 className="mb-4 text-lg font-bold">{t("Seasonal pricing rules")}</h2>
 
         {loading && <p>{t("Loading...")}</p>}
@@ -267,7 +267,7 @@ function RateEditor({ hotel }) {
                 </button>
 
                 <button disabled={busy}
-                  className={`${secondary} text-red-600`}
+                  className={`${secondary} text-rejected`}
                   onClick={() => {
                     if (window.confirm(`Delete "${r.name}"?`)) {
                       perform(

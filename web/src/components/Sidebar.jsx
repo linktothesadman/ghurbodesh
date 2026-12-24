@@ -2,6 +2,7 @@ import { useLanguage } from "../lib/LanguageContext";
 import { NavLink } from "react-router-dom";
 import Icon from "./Icon";
 import FigmaIcon from "./FigmaIcon";
+import { LeafMark, LeafSprig } from "./Leaves";
 
 const FIGMA_ICONS = ["dashboard", "applications", "verified", "rejected"];
 
@@ -14,7 +15,7 @@ export default function Sidebar({ subtitle, sections, footer, open = false, onCl
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-panel transition-transform lg:z-20 lg:translate-x-0 ${open ? "translate-x-0 shadow-xl" : "-translate-x-full"}`}>
       <div className="flex items-start px-6 pt-7">
         <div className="flex-1">
-          <div className="text-[23px] font-bold leading-[35px] text-brand">GhurboDesh</div>
+          <div className="flex items-center gap-1 text-[23px] font-bold leading-[35px] text-brand">GhurboDesh<LeafMark className="h-[18px] w-[18px] -translate-y-1 text-[#7a9a5a]" /></div>
           <div className="mt-[3px] text-[10px] font-medium leading-[15px] text-muted">{t(subtitle)}</div>
         </div>
         <button type="button" onClick={onClose} className="-mr-2 grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-line-soft hover:text-ink lg:hidden" aria-label="Close menu">
@@ -45,8 +46,9 @@ export default function Sidebar({ subtitle, sections, footer, open = false, onCl
         ))}
       </nav>
 
+      <LeafSprig className="pointer-events-none absolute -right-5 bottom-16 w-[96px] rotate-[-14deg] text-brand/[0.1]" />
       {footer && (
-        <div className="mx-6 border-t border-line pb-[45px] pt-[21px]">
+        <div className="relative mx-6 border-t border-line pb-[45px] pt-[21px]">
           <div className="text-xs font-medium leading-[18px] text-ink">{t(footer.title)}</div>
           <div className="mt-1 text-[11px] leading-[17px] text-muted">{t(footer.subtitle)}</div>
         </div>
