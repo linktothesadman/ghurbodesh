@@ -227,7 +227,8 @@ def seed():
     # one account for each staff role
     for email, staff_role in [("frontdesk", "agent"), ("supervisor", "supervisor"), ("housekeeping", "housekeeping"), ("cashier", "cashier")]:
         db[USERS].update_one({"email": f"{email}@ghurbodesh.com"}, {"$set": {
-            "assignedHotels": [h["_id"] for h in created], "active": True, "staffRole": staff_role, "createdBy": people["Ayesha Siddiqua"]["_id"]}})
+            "assignedHotels": [h["_id"] for h in created], "active": True, "staffRole": staff_role, "policeVerified": staff_role != "housekeeping",
+            "createdBy": people["Ayesha Siddiqua"]["_id"]}})
 
     for slug, rooms in ROOMS_FOR.items():
         db[ROOMS].insert_many([new_document(hotel=by_slug[slug]["_id"], roomNumber=number, type=kind, floor=floor, status="available")

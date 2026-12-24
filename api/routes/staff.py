@@ -80,12 +80,20 @@ def read_password(value):
     return str(value)
 
 
+def read_police_verified(value):
+    """Police verification is a yes/no value: JSON true or false, not the text "true"/"false"."""
+    if not isinstance(value, bool):
+        raise ApiError(400, "policeVerified must be true or false")
+    return value
+
+
 def to_json(user):
     data = user_model.to_json(user)
     data["active"] = user.get("active", True)
     data["staffRole"] = staff_role(user)
     data["roleLabel"] = STAFF_ROLES[data["staffRole"]]["label"]
     data["mustChangePassword"] = bool(user.get("mustChangePassword"))
+    data["policeVerified"] = user.get("policeVerified") is True
     data["allHotels"] = "assignedHotels" not in user
     data["hotels"] = populate([{"hotel": h} for h in user.get("assignedHotels") or []], "hotel", HOTELS, HOTEL_FIELDS)
     data["hotels"] = [h["hotel"] for h in data["hotels"] if h["hotel"]]
@@ -110,12 +118,13 @@ def create_staff():
     hotels = read_hotels(data.get("hotels"))
     password = read_password(data.get("password"))
     role = read_role(data.get("staffRole") or DEFAULT_STAFF_ROLE)
+    police_verified = read_police_verified(data.get("policeVerified", False))
     fields = check("User", user_model.FIELDS, {"name": data.get("name"), "email": data.get("email"), "phone": data.get("phone"), "role": "frontdesk"})
     if db[USERS].find_one({"email": fields["email"]}, {"_id": 1}):
         raise ApiError(409, "An account with this email already exists")
     t = now()
     user = {"_id": ObjectId(), **fields, "passwordHash": user_model.hash_password(password), "assignedHotels": hotels,
-            "staffRole": role, "mustChangePassword": True, "active": True, "createdBy": g.user["_id"], "createdAt": t, "updatedAt": t}
+            "staffRole": role, "policeVerified": police_verified, "mustChangePassword": True, "active": True, "createdBy": g.user["_id"], "createdAt": t, "updatedAt": t}
     try:
         db[USERS].insert_one(user)
     except DuplicateKeyError:
@@ -137,6 +146,8 @@ def update_staff(staff_id):
         changes["staffRole"] = read_role(data["staffRole"])
     if "hotels" in data:
         changes["assignedHotels"] = read_hotels(data["hotels"])
+    if "policeVerified" in data:
+        changes["policeVerified"] = read_police_verified(data["policeVerified"])
     if "active" in data:
         if not isinstance(data["active"], bool):
             raise ApiError(400, "active must be true or false")
