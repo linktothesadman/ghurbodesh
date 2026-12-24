@@ -12,6 +12,7 @@ import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from auth import require_role
+from demo_images import room_type_photo
 from database import BOOKINGS, HOTELS, REVIEWS, ROOM_LISTINGS, ROOMS, UNSET, USERS, db, equals_ignoring_case, now, populate
 from errors import ApiError
 from helpers import arg, body, find_hotel, reply
@@ -66,7 +67,8 @@ def offers_for(hotels):
             return {"source": "listings", "rooms": listed}
 
         fallback = [
-            r for r in hotel.get("roomTypes", [])
+            {**r, "imageUrl": r.get("imageUrl") or room_type_photo(r["type"])}
+            for r in hotel.get("roomTypes", [])
             if r["type"] not in linked.get(key, set())
         ]
 

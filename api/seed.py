@@ -135,7 +135,8 @@ USERS_DATA = [
 
 
 def img(photo_id):
-    return f"https://images.unsplash.com/photo-{photo_id}?auto=format&fit=crop&w=600&q=80"
+    """Room listing photo: the local copy of an Unsplash photo (see demo_images.py)."""
+    return f"/hotel-images/{photo_id}.jpg"
 
 
 # Property & Room Listings (Farzad): (name, type, rate, capacity, amenities, description, image, status)
